@@ -4,7 +4,7 @@ import * as T from '../../vendor/three.module.min.js'
 // becomes one vertex-coloured mesh. Positive y on the map is north.
 const faceData = new T.BoxGeometry(1, 1, 1).toNonIndexed()
 const tint = new T.Color()
-function blocks(parent) {
+export function blocks(parent) {
   const pos = [],
     rgb = []
   function box(x, y, z, w, d, h, hex) {
@@ -37,11 +37,11 @@ function blocks(parent) {
   }
   return box
 }
-function random(seed) {
+export function random(seed) {
   return () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 }
-function turret(box, x, y, h, w) {
+export function turret(box, x, y, h, w) {
   box(x, y, 0, w, w, h, 0x666a78)
   box(x, y, h - 0.9, w + 0.6, w + 0.6, 0.65, 0x8a8d91)
   box(x, y, h - 0.25, w + 0.3, w + 0.4, 0.35, 0xaeb1b1)
@@ -259,7 +259,7 @@ export function makeTerrain(scene) {
   return { intro, lamps }
 }
 
-export function makeRiver(scene) {
+export function makeRiver(scene, twin = false) {
   const material = new T.ShaderMaterial({
     uniforms: { clock: { value: 0 }, surge: { value: 0 } },
     vertexShader: `
@@ -281,7 +281,7 @@ export function makeRiver(scene) {
        float x=r.x-flow;
        float edge=abs(r.y);
        float v=sin(x*1.3+r.y*4.)*0.07+sin(x*.8-r.y*6.)*.1;
-       float f=smoothstep(5.8,6.3,abs(p.x));
+       float f=${twin ? 'smoothstep(3.0,3.55,abs(abs(p.x)-7.))' : 'smoothstep(5.8,6.3,abs(p.x))'};
        vec3 c=mix(vec3(.035,.34,.46),vec3(.12,.67,.71),.2+edge*.15+v);
        c=mix(vec3(.25,.69,.73)+v*.45,c,f);
        float n=hash(floor(vec2(x*.59+5.*sin(r.y*5.),r.y*6.)));

@@ -1,3 +1,74 @@
+# The Split Ford review · v0.2.0 · December 29, 2026
+
+## What to watch for during the phone test
+
+- At the opening, does tapping a creature feel like exploring, or
+  should earning a friendship involve a task in the valley?
+- Can a player tell that a number on a flag is the surviving troop
+  count, the + is Dara's support and the arrow means high ground?
+- Does the second hand have enough room to move a flag and dodge?
+- At the end, would you replay to protect more troops, test a
+  different pair of powers or try a new formation?
+
+## First minute with sound
+
+A 390 × 844 touch browser rendered 60 seconds of battle at four
+sampled frames per second. The recording used the game's Web Audio
+nodes on the simulation clock. These sparse recordings check events,
+sound balance and layout. They cannot measure live device speed.
+
+| Time | What a new player could miss | Change or open issue |
+| --- | --- | --- |
+| 0–5 s | A power can target either bank. The east group is faster. | Show a drag hint, highlight the selected crossing and use brighter headbands for Runners. |
+| 5–10 s | The wall is temporary and Flood can break it. | Draw a gold life bar under the wall and prompt a combo when there is a crowd. |
+| 10–20 s | A red circle threatens troops too. | Display the target area and a moving stone with a shrinking ring. Gust gets a timed return prompt. |
+| 20–30 s | A group on a spirit circle can hide a refill. The wagon may pass under the controls. | Tapping the empty power now sends Dara back. The wagon count stays above the clock. |
+| 30–40 s | Dodge was poor advice when Shields were already in position. | Tell the player to keep clear of a braced shield group. Explain the + when Dara is close. |
+| 40–50 s | Repeated shot sounds masked softer cues. Dam effects obscured the line. | Reduced how often the volley cue plays, added filtered noise for elemental surges and lowered the wash opacity. |
+| 50–60 s | The last charge could restart a ready spring's timer. The first layout could cover the Slings on a short screen. | Start the timer on the first charge only. Place powers to each side of the upper wheel flag on shorter portrait screens. |
+
+## Repeatable checks
+
+- The idle line failed at 77.15 seconds. A simple Flood-only script
+  lost at 73.45. A hill placement with Wall and Flood won at 90.
+  Wall and Gust also won, turning three stones and stopping two
+  charges. The moving commander made nine dam breaks. These are
+  separate deterministic examples. Human difficulty is still open.
+- The first three trials still lose at 145.70 seconds without orders
+  and win with the same seven Floods. Their three save slots survive.
+- The browser checks cover a live joystick and second touch, the
+  elementals, changing powers, flag drags, aimed spells, victory and
+  defeat, left-handed play, map, save copy and offline continuation.
+  Layout checks include 390 × 844, 375 × 667, 667 × 331 and 844 × 390
+  with mirrored controls at the maximum size and simulated safe areas.
+- The update rehearsal used the archived v0.1.0 client, a partially
+  deployed update, user acceptance and an offline reload. The old
+  trial was still at tick 225 and the neighboring cache survived.
+- An early battle frame took 14 WebGL draws and about 31,600
+  triangles. The minute capture ended at 16 draws. Canvas overlays
+  are separate. At 65% effects, the loudest 50 ms of individual
+  cues ranged from about −36 to −18 dBFS. Peaks stayed below zero.
+- On disposable copies, removing the range advantage made the test
+  fail at 21 versus 34 m. Removing the baked map failed the offline
+  inventory check. The app needs both files present before packaging.
+
+## New checks and maintenance
+
+| Test | Role |
+| --- | --- |
+| crossing.mjs | Scout, swap, restore, refill, bracing, flanks, reflected impacts and five strategy runs. Included in npm test. |
+| ford.py | Tap through the new encounter with the test clock. Check victory, defeat, discovery retention and offline saves. |
+| live_ford.py | Exercise the new mode with normal animation timing, real touch events and audio enabled. |
+| ground.mjs | Produce the baked ground map. Run after changing terrain, then refresh the cache. |
+| update.py | Set TRIAL_PREVIOUS to a local v0.1.0 repository for the upgrade rehearsal. With it absent the test uses an alternate worker. |
+| record.py | The current recording target is The Split Ford. The older review below covers the original trials. |
+| package.py | Build the GitMobile ZIP and run three checks in an extracted temporary directory. |
+
+Use the setup notes below for local testing. Device and distribution
+limits from the previous delivery still apply.
+
+---
+
 # Delivery 1 review · December 29, 2026
 
 ## One-minute playback with sound

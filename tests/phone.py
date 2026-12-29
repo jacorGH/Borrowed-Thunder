@@ -24,6 +24,7 @@ with sync_playwright() as p:
         tap('button[data-do="' + name + '"]:visible')
 
     def start(mode):
+        press("trials")
         tap('[data-mode="' + mode + '"]')
         assert evaluate("trial.state().mode") == mode
 

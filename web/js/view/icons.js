@@ -1,5 +1,9 @@
 // Engraved symbols use the surrounding text colour.
 const icons = {
+  wall: '<path d="M2 21V10l4-4 3 3 4-7 3 3 1 6 3-3 2 4v9zm6 0 1-12m7 12 1-10M3 15l5-1m1 3 7-2m-6-5 5-2"/>',
+  gust: '<path d="M3 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-2-5M5 16h10a3 3 0 1 1-3 3"/>',
+  neighbors:
+    '<path d="M12 2 9 7l3 5 3-5ZM4 9c0 7 8 5 8 13C12 14 20 16 20 9M2 14c0 6 6 6 7 7m13-7c0 6-6 6-7 7"/>',
   above:
     '<path d="m3 8 6-4 6 3 6-4v14l-6 4-6-3-6 3zM9 4v14m6-11v14"/><path d="M5 14c2-9 9 5 13-5m-1-1 3 2m0-3-3 4"/>',
   crook:

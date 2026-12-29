@@ -71,7 +71,7 @@ export function spot(p, hero = false) {
     y: clamp(p.y, 14, F.bank - (hero ? 0.3 : F.radius)),
   }
 }
-function move(b, goal, speed) {
+export function move(b, goal, speed) {
   const d = dist(b, goal)
   b.walk = false
   if (d < 0.035) return true
@@ -95,7 +95,8 @@ export function order(s, id, p = null) {
     return true
   }
   const b = s.banners.find((b) => b.id === id && b.hp > 0)
-  if (!b || (!p && s.mode !== 'command')) return false
+  if (!b || (!p && s.mode !== 'command' && s.mode !== 'crossing'))
+    return false
   b.dip = 0.4
   b.planted = false
   b.follow = !p
@@ -104,7 +105,8 @@ export function order(s, id, p = null) {
   return true
 }
 export function rotate(s, step) {
-  if (s.mode !== 'command' || s.result) return
+  if ((s.mode !== 'command' && s.mode !== 'crossing') || s.result)
+    return
   s.turn = (s.turn + step + 4) % 4
 }
 export function flood(s) {
@@ -115,8 +117,8 @@ export function flood(s) {
   s.lastSweep = s.washed
   return true
 }
-const drop = (t) => (t > dt + 1e-6 ? t - dt : 0)
-function stepAllies(s, stick) {
+export const drop = (t) => (t > dt + 1e-6 ? t - dt : 0)
+export function stepAllies(s, stick, march = 1) {
   const h = s.hero
   h.walk = false
   h.rest = drop(h.rest)
@@ -143,7 +145,11 @@ function stepAllies(s, stick) {
     b.walk = false
     if (!b.hp || b.planted) return
     if (
-      move(b, b.follow ? orbit(s, i) : b.goal, BANNERS[i].speed) &&
+      move(
+        b,
+        b.follow ? orbit(s, i) : b.goal,
+        BANNERS[i].speed * march
+      ) &&
       !b.follow
     ) {
       b.goal = null
@@ -153,7 +159,7 @@ function stepAllies(s, stick) {
     }
   })
 }
-function closest(list, b, limit) {
+export function closest(list, b, limit) {
   let chosen = null
   for (const e of list) {
     if (!e.hp || e.washed) continue
@@ -165,7 +171,7 @@ function closest(list, b, limit) {
   }
   return chosen
 }
-function hurt(b, damage, s) {
+export function hurt(b, damage, s) {
   const before = count(b)
   b.hp = Math.max(0, b.hp - damage)
   if (before !== count(b)) {

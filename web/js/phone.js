@@ -1,3 +1,5 @@
+import { FORD, MARCH, IDS, TYPES } from '../data/crossing.js'
+import { guide } from './rules/neighbors.js'
 import { MODES, VERSION } from '../data/field.js'
 import { unlock, quiet } from './audio.js'
 const prefix = 'borrowed-thunder:'
@@ -43,7 +45,33 @@ function valid(s, id) {
     !s.result &&
     Number.isInteger(s.tick) &&
     s.tick >= 0 &&
-    s.tick < 3600 &&
+    s.tick < (id === 'crossing' ? FORD.duration * 20 : 3600) &&
+    (id !== 'crossing' ||
+      (typeof s.scouting === 'boolean' &&
+        Number.isSafeInteger(s.scoutTick) &&
+        s.scoutTick >= 0 &&
+        Array.isArray(s.book?.met) &&
+        Array.isArray(s.book.slots) &&
+        Array.isArray(s.walls) &&
+        s.walls.length === 2 &&
+        s.walls.every(finite) &&
+        Array.isArray(s.hazards) &&
+        s.hazards.every((a) =>
+          [a.x, a.y, a.px, a.py, a.ox, a.oy, a.age].every(finite)
+        ) &&
+        [s.wagons, s.turned, s.flanks, s.braced, s.combos].every(
+          finite
+        ) &&
+        IDS.every((id) => {
+          const l = s.loans?.[id]
+          return (
+            l &&
+            [l.returnIn, l.rest, l.n].every(finite) &&
+            Number.isInteger(l.n) &&
+            l.n >= 0 &&
+            l.n <= FORD.charges
+          )
+        }))) &&
     body(s.hero) &&
     s.hero.hp <= 4 &&
     Array.isArray(s.banners) &&
@@ -55,7 +83,14 @@ function valid(s, id) {
         (a.follow || a.planted || body({ ...a.goal, hp: 0 }))
     ) &&
     Array.isArray(s.enemies) &&
-    s.enemies.length <= 18 &&
+    s.enemies.length <= (id === 'crossing' ? MARCH.length : 18) &&
+    (id !== 'crossing' ||
+      s.enemies.every(
+        (e) =>
+          e &&
+          Object.hasOwn(TYPES, e.kind) &&
+          (e.lane === 0 || e.lane === 1)
+      )) &&
     s.enemies.every(body) &&
     Array.isArray(s.events) &&
     [s.passed, s.falls, s.cool, s.water, s.turn, s.spawned].every(
@@ -70,7 +105,13 @@ export function read() {
     const s = get('game:' + id, null)
     if (valid(s, id)) games[id] = s
   }
-  return { prefs, games }
+  return normalize({ prefs, games })
+}
+function normalize(data) {
+  const s = data.games.crossing
+  data.prefs.book = guide(data.prefs.book || s?.book)
+  if (s) s.book = guide(data.prefs.book)
+  return data
 }
 export function checkCopy(data) {
   if (
@@ -98,7 +139,7 @@ export function checkCopy(data) {
     p.fx > 100
   )
     throw Error('Bad preferences')
-  return data
+  return normalize(data)
 }
 export function exportCopy(state) {
   const url = URL.createObjectURL(

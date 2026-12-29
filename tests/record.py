@@ -3,7 +3,6 @@
 import wave
 import base64
 import subprocess
-from pathlib import Path
 from browser import launch, URL
 from playwright.sync_api import sync_playwright
 
@@ -33,7 +32,21 @@ with sync_playwright() as p:
     browser, page = launch(p)
     page.add_init_script(capture)
     page.goto(URL + "?test")
-    page.tap("[data-mode=command]")
+    page.tap("[data-mode=crossing]")
+
+    def goto(x, y):
+        pt = page.evaluate("trial.view.project({x:%s,y:%s})" % (x, y))
+        page.touchscreen.tap(pt["x"], pt["y"])
+
+    goto(40, 40)
+    page.evaluate("trial.step(42)")
+    goto(31, 51)
+    page.evaluate("trial.step(72)")
+    page.tap("#wheel [data-id=slings]")
+    goto(40, 40)
+    page.evaluate("trial.step(50)")
+    assert page.evaluate("trial.state().book.slots") == ["stone", "river"]
+    page.tap("#begin")
     page.evaluate("document.fonts.ready")
     with subprocess.Popen(
         [
@@ -44,7 +57,7 @@ with sync_playwright() as p:
             "-f",
             "image2pipe",
             "-framerate",
-            "5",
+            "4",
             "-i",
             "-",
             "-vcodec",
@@ -59,28 +72,26 @@ with sync_playwright() as p:
         ],
         stdin=subprocess.PIPE,
     ) as out:
-        for i in range(300):
-            if i % 25 == 0:
-                print("game seconds", i / 5, flush=True)
-            if i == 0:
-                page.keyboard.down("ArrowUp")
-            if i == 7:
-                page.keyboard.up("ArrowUp")
-            if i in (43, 164, 285):
-                page.tap("#flood")
-            if i in (8, 178):
-                page.tap("#wheel [data-id=slings]")
-            if i in (12, 183):
-                page.touchscreen.tap(207 if i < 100 else 188, 594)
-            if i == 80:
-                page.keyboard.down("ArrowUp")
-            if i == 86:
-                page.keyboard.up("ArrowUp")
-            if i == 110:
+        for i in range(240):
+            if i % 20 == 0:
+                print("game seconds", i / 4, flush=True)
+            if i in (20, 99, 188):
+                page.tap("[data-power=stone]")
+            if i in (28, 111, 200):
+                page.tap("[data-power=river]")
+            if i in (42, 122):
+                page.keyboard.down("ArrowRight")
+            if i in (51, 131):
+                page.keyboard.up("ArrowRight")
+            if i == 76:
+                page.tap("#wheel [data-id=shields]")
+            if i == 79:
+                goto(47, 50)
+            if i == 150:
                 page.keyboard.down("ArrowDown")
-            if i == 116:
+            if i == 158:
                 page.keyboard.up("ArrowDown")
-            page.evaluate("trial.step(4)")
+            page.evaluate("trial.step(5)")
             out.stdin.write(page.screenshot(type="jpeg", quality=90))
     assert out.returncode == 0
     print(

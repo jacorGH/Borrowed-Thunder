@@ -3,18 +3,18 @@
 ## This project
 
 - **Repository** — borrowed-thunder. Jacob Cooper, JustForFunGames.
-- **Build** — 0.1.0, Delivery 1 of Hold the Ford. Solo. No multiplayer.
+- **Build** — 0.2.0, The Split Ford playtest. Solo. No multiplayer.
 - **App ID** — com.jacobcooper.borrowedthunder.
 - **Premise** — Dara is a mule driver who borrows power from
   spirits and leads soldiers against an enemy that copies what it sees.
-- **Purpose** — Choose the control scheme before spending more
-  time on the full vertical slice. Stop after this delivery for Jacob's test.
-- **Look** — Grey block scenery and simple pixel stand-ins in Three.js.
-  The eventual direction is pixel figures in a lit 3D world.
-- **Feel** — Four compass slots from the skirmish reference,
-  slow orders from the island defense reference, and one tool
-  used in the right place from the adventure reference.
-  See tests/targets.md for the pre-build numbers and references.
+- **Archive** — Always `borrowed-thunder.zip` for GitMobile. Keep
+  one `borrowed-thunder/` folder. Put the version inside the app.
+- **Scope** — Solo test on the way to a Hold the Ford vertical slice.
+- **Look** — A first HD-2D pass. Pixel figures in a lit 3D valley.
+- **Feel** — Direct movement, orders on a wheel, slow aiming, ground
+  advantage, timed counterattacks and discoverable elemental allies.
+  The reference targets are in tests/crossing-targets.md and
+  tests/targets.md. Assets and characters are original.
 - **Device** — Portrait iPhone, also playable sideways. GitHub Pages
   at the repository root. The store starter folder structure is here.
   Native packaging and publication come later.
@@ -25,18 +25,58 @@ title and folder for this private test. Revisit the public name and
 check store listings and trademarks before release. No clearance
 or store submission has been made.
 
-## The question for this build
+## Purpose of this playtest
 
-Try From Above, On Your Own and Command on Foot twice each.
-Notice the first one you restart without a prompt. Record what you
-wanted to do, which gesture you tried, and what the game did.
-The prototype remembers the last unfinished fight in each view.
-It collects no analytics.
+Jacob prefers moving as Dara while commanding the army. In v0.1.0
+the army could stand still while Dara solved the fight with seven
+Floods. This revision tests whether terrain, two attack routes and
+return trips give movement and orders an ongoing purpose.
 
-The three trials share an army, clock, attack and Flood. On Your
-Own locks orders. From Above routes Dara with taps and has a free
-camera. Command on Foot uses direct movement and formation orders.
-Dara fights automatically in all three. There is no progression to lose.
+**The Split Ford** is a short, separate battle. It borrows a few
+later mechanics to test that question early. The nine-minute defense,
+campaign, Readers and full duel table remain open. Stop here for
+phone feedback. Preserve all three earlier trials and their save keys.
+
+- A player may scout without a timer, position each banner and make
+  friends by walking into a glowing circle. A tap walks to a spirit.
+  Moving the stick takes over. Elementals on the title screen is the
+  field guide. During scouting its shortcut reads Spirits.
+- Linn at the spring lends Flood. Old Shoulder on the ridge lends
+  Wall. Kite by the reeds lends Gust. The first two discoveries fill
+  the two slots automatically. Tapping an equipped power in the guide
+  frees a slot. Picking a third replaces the oldest. Active fights
+  keep their pair. Empty slots can still fill on first discovery.
+- The friendship record is stored immediately in settings. Only
+  the current battle owns its charges, cooldowns and thrown stones.
+  The campaign design calls for relationships with independent
+  Neighbors. No capture or currency is needed for this experiment.
+- Each power starts with three uses and takes five seconds to cast
+  again. Return to its circle after 14 seconds for a refill. Camping
+  on the circle never refills it. The Refill button sends Dara there.
+- A wall holds one crossing for eight seconds. Flood sweeps that
+  crossing, or breaks its wall for a deeper and stronger wave.
+  Gust buys time and can return an airborne stone. Tap to auto-aim
+  or drag to choose a crossing. Aiming gives one-fifth speed.
+- Twelve soldiers start in each banner. Slings reach 15 m moving,
+  21 m planted and 34 m on the ridge. Planted Pikes stop frontal
+  charges. Planted Shields attract and blunt stones. Dara boosts
+  nearby companies by 45%. A second banner can hit an engaged
+  group from the side for 1.8 times the usual damage. Tap that
+  group with a melee banner selected to request a flank.
+- One wagon escapes every 30 seconds. Protect all three. Twelve
+  enemies reaching the road or three falls end the fight. Enemy
+  deployment is scripted so two power pairs can be compared fairly.
+- The new scene has a baked colour map, real raised terrain, autumn
+  tree planes, small original spirit sprites and moving light. The
+  title uses autumn trees too. Sprite animation, deeper scenery and
+  sound design still need art passes. Effects only in this build.
+
+## Original trials
+
+The first three trials share an army, clock, attack and Flood.
+On Your Own locks orders. From Above routes Dara with taps and
+has a free camera. Command on Foot uses direct movement and
+formation orders. Each trial keeps its own unfinished fight.
 
 ## Decisions for the three-minute test
 
@@ -65,7 +105,7 @@ Dara fights automatically in all three. There is no progression to lose.
   recall planted companies in Command on Foot. The wheel always
   retains their flags so a new destination takes a single drag.
 - Only the first three banners are fielded. Facing is stored for future
-  use. This build resolves front damage only. The runner, Heart,
+  use. The original trials resolve front damage only. The runner, Heart,
   Supply, side damage, Riders and the other enemy forms are later work.
 - The time limit is game time. A full attempt lasts 180 seconds of
   simulation, with additional wall time for slow orders and pauses.
@@ -76,6 +116,26 @@ Dara fights automatically in all three. There is no progression to lose.
   There is no empty notebook, ring for unused actions, or daily mode.
 
 ## Where to work
+
+The paths below are relative to the repository root. The new
+encounter layers these files on top of the original game.
+
+| Path | Role |
+| --- | --- |
+| web/data/crossing.js | Terrain height, timed approaches, spirits, text and powers |
+| web/js/rules/crossing.js | Scouting, sorties, flank orders, impacts and exit checks |
+| web/js/rules/neighbors.js | Guide, slots, discovery, auto-aim, powers and refills |
+| web/js/guide.js and sheet.js | Field guide, tactics help, original trial list and dialog layout |
+| web/js/view/borrow.js | Scout readouts, power controls and situational tips |
+| web/js/view/spirits.js | Original pixel masks, site rings, lights and motes |
+| web/js/view/valley.js | Raised land, instanced trees and twin shallows |
+| web/js/view/volleys.js | Wagon, target warning, thrown stones, dam and active waves |
+| web/css/crossing.css | Short-screen changes, journal and power buttons |
+| web/assets/valley.png | Baked ground map made by tests/ground.mjs |
+| tests/crossing.mjs and ford.py | Rules, strategy comparisons and end-to-end touch tests |
+| tests/package.py | Verify an extracted copy and produce the stable archive |
+
+### Shared files
 
 | Path | Role |
 | --- | --- |
@@ -107,7 +167,24 @@ Dara fights automatically in all three. There is no progression to lose.
 
 ## Common changes
 
-### Tune a fight or add a field
+### Adjust The Split Ford or add an elemental
+
+1. Edit FORD, TYPES and MARCH in web/data/crossing.js. If the
+   battle duration changes, update wagon timing in the rules,
+   the progress display, the map cart, save checks and tests together.
+2. If the hill or paths move, update elevation, the camera and the
+   ground baker together. Rebuild the colour map with
+   `node tests/ground.mjs` before refreshing the offline inventory.
+   Moving lights or static cover also requires checking the shading.
+3. Give a spirit a stable ID in FRIENDS. Add a loan to the crossing
+   constructor and migrate existing saves in phone.js. Add its mask,
+   icon, rules, cast feedback and sound. Revisit the count in Home
+   and Borrow, test old saves, then test a trip to refill it.
+4. Keep game time in ticks. Scouting has its own clock so it never
+   shortens the fight. Saving against battle ticks alone would write
+   to storage on every scout frame at tick zero.
+
+### Tune an original trial or add a field
 
 1. Start with FIELD and BANNERS in web/data/field.js. Metres run
    north from the south edge. The river spans y=56 to 66 and
@@ -141,7 +218,9 @@ Dara fights automatically in all three. There is no progression to lose.
    Format first, then run `node tests/cache.mjs --write`.
    This writes the Pages shell and inventories all shipped runtime files.
 3. Run the checks in tests/REVIEW.md and inspect the new screens.
-   Keep the repository directory intact in the ZIP.
+   Run `python tests/package.py` in the development environment.
+   It builds the stable ZIP beside the checkout, strips temporary
+   files and reruns the rule and cache checks on an extracted copy.
 4. Assets are local. The installer fetches fresh files and checks
    each against the release before activation. Returning players
    accept a waiting version from the title or pause screen.
@@ -158,15 +237,17 @@ Textastic and a live Pages deployment still need device checks.
 
 ## Next decision and path to the full game
 
-1. Wait for Jacob's choice. Preserve this comparison as a baseline.
-   Carry the preferred control model into the next fight.
+1. Gather phone feedback on the two routes, aiming, spirit pair
+   choices, ridge and return trips. Keep move-and-command as the
+   lead mode. Refine it before extending the battle.
 2. Implement the nine-minute defense, Heart, side attacks, return
    to camp, refills and three waves. Validate the duel table in
    the design before using the full robot win-rate targets.
 3. Add Readers and lessons. Test deliberate misdirection in the
    Teaching Ground. Resolve any fun or readability issues here first.
-4. Add Stone, River and the dam interaction. Then add the road,
-   mill, cellar and notebook under web/js/valley.
+4. Reconcile experimental Stone, River and Wind with the story's
+   borrowing, returns and promises. Add the road, mill, cellar
+   and notebook under web/js/valley.
 5. Connect promises, camp, reckoning and endings. Complete the
    slice with final art, music, difficulty, tips, saves and Today's Ford.
 6. Expand Act 1 to four chapters, check the name, test the native

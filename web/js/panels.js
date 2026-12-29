@@ -1,3 +1,6 @@
+import { sheet } from './sheet.js'
+import { jobs, coaching } from './guide.js'
+import { FORD as R } from '../data/crossing.js'
 import { BANNERS, MODES, VERSION, FIELD as F } from '../data/field.js'
 import { count, time } from './rules/battle.js'
 import { icon } from './view/icons.js'
@@ -6,18 +9,11 @@ import { byId, clock } from './home.js'
 
 const button = (action, label, style = '') =>
   `<button class="btn ${style}" data-do="${action}">${label}</button>`
-function sheet(title, body, actions, back = 'back') {
-  byId('panel').hidden = false
-  byId('panel').innerHTML =
-    `<section class="sheet" role="dialog" aria-modal="true" aria-label="${title}">
- <header><h2>${title}</h2>${back ? '<button class="close" data-do="' + back + '" aria-label="Close">' + icon('close') + '</button>' : ''}</header>
- ${body ? '<div class="scroll">' + body + '</div>' : ''}
- <div class="buttons ${actions.length > 3 ? 'many' : ''}">${actions.join('')}</div></section>`
-}
 export function pausePanel(s, update) {
   const actions = [button('resume', 'Resume', 'gold')]
   if (s.mode !== 'alone')
     actions.push(button('freeze', 'Give orders while paused'))
+  if (s.mode === 'crossing') actions.push(button('guide', 'Elementals'))
   actions.push(
     button('help', 'How to Play'),
     button('settings', 'Settings'),
@@ -27,13 +23,73 @@ export function pausePanel(s, update) {
   if (update) actions.push(button('update', 'Update ready'))
   sheet(
     'Paused',
-    '<p>' + MODES[s.mode].name + ' · ' + clock(time(s)) + ' left</p>',
+    '<p>' +
+      MODES[s.mode].name +
+      ' · ' +
+      (s.scouting
+        ? 'Scouting'
+        : clock(
+            time(s),
+            s.mode === 'crossing' ? R.duration : F.duration
+          ) + ' left') +
+      '</p>',
     actions,
     'resume'
   )
 }
 export function resultPanel(s) {
   const win = s.result === 'win'
+  if (s.mode === 'crossing') {
+    const reason = win
+      ? 'All three wagons reached the pass.'
+      : s.result === 'road'
+        ? 'The road was overrun.'
+        : 'Dara fell three times.'
+    const tip = win
+      ? 'Try a different pair next time.'
+      : s.result === 'dara'
+        ? 'Move out of red circles. Stay close to your line.'
+        : s.book.met.length < 2
+          ? 'Walk to two glowing circles before you start.'
+          : s.combos + s.turned === 0
+            ? 'Break a wall with Flood or send a stone back with Gust.'
+            : 'Plant the Slings on the ridge. Keep Dara nearby.'
+    const rows = [
+      ['Wagons safe', s.wagons + ' / 3'],
+      ['Passed', s.passed + ' / ' + R.limit],
+      ['Flanks and stopped charges', s.flanks + ' + ' + s.braced],
+      ['Dams broken', s.combos],
+      ['Stones returned', s.turned],
+      ['Elementals found', s.book.met.length + ' / 3'],
+    ]
+    sheet(
+      win ? 'The pass is clear' : 'The line broke',
+      '<div class="ribbon">The Split Ford · ' +
+        clock(R.duration - time(s), R.duration) +
+        '</div><p>' +
+        reason +
+        ' ' +
+        tip +
+        '</p>' +
+        rows
+          .map(
+            ([k, v]) =>
+              '<div class="setting">' +
+              k +
+              '<strong>' +
+              v +
+              '</strong></div>'
+          )
+          .join(''),
+      [
+        button('again', 'Scout again', 'gold'),
+        button('home', 'Title screen'),
+      ],
+      ''
+    )
+    byId('panel').querySelector('.sheet').classList.add('results')
+    return
+  }
   const reason = win
     ? 'The last wagon is safe.'
     : s.result === 'road'
@@ -76,7 +132,7 @@ export function confirmPanel(kind) {
     ],
     restore: [
       'Load this copy?',
-      'This replaces all three trial saves and your settings on this device.',
+      'This replaces all trial saves, your discoveries and your settings on this device.',
       'import',
       'Load this copy',
     ],
@@ -99,11 +155,11 @@ export function introPanel() {
     [button('back', 'Got it', 'gold')]
   )
 }
-export function bannerPanel(b) {
+export function bannerPanel(b, split) {
   const d = BANNERS.find((d) => d.id === b.id)
   sheet(
     d.name,
-    `<div class="guide"><div style="color:${d.color}">${icon(d.id)}</div><p>${count(b)} of 16 · ${b.follow ? 'Following' : b.planted ? 'Planted' : 'Moving'}</p></div><h3>Orders</h3><p>${d.job}</p>`,
+    `<div class="guide"><div style="color:${d.color}">${icon(d.id)}</div><p>${count(b)} of ${split ? 12 : 16} · ${b.follow ? 'Following' : b.planted ? 'Planted' : 'Moving'}</p></div><h3>Orders</h3><p>${split ? jobs[b.id] : d.job}</p>`,
     [button('back', 'Back to the ford', 'gold')]
   )
 }
@@ -132,7 +188,19 @@ export function helpPanel(mode, left) {
   }
   const guide = (symbol, txt) =>
     '<div class="guide">' + icon(symbol) + '<p>' + txt + '</p></div>'
-  const ids = mode ? [mode] : Object.keys(MODES)
+  if (!mode || mode === 'crossing') {
+    sheet(
+      'How to Play',
+      '<h3>The Split Ford</h3>' +
+        coaching(hand, rows.command) +
+        (mode
+          ? ''
+          : '<p>For original trial controls, pause in the trial and open How to Play.</p>'),
+      [button('back', 'Got it', 'gold')]
+    )
+    return
+  }
+  const ids = [mode]
   sheet(
     'How to Play',
     '<p>Hold for <strong>three minutes</strong> until the last wagon leaves. Lose if 20 Walkers pass the road or Dara falls three times.</p>' +

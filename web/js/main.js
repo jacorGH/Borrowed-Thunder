@@ -1,5 +1,9 @@
+import { crossing, playCrossing, begin } from './rules/crossing.js'
+import { call, equip, guide } from './rules/neighbors.js'
+import { FRIENDS, direction, FORD } from '../data/crossing.js'
+import { journal, trials } from './guide.js'
 import { STEP, FIELD as F, MODES } from '../data/field.js'
-import { createBattle, step, time } from './rules/battle.js'
+import { createBattle, step, time, dist } from './rules/battle.js'
 import { makeWorld } from './view/world.js'
 import { home, byId } from './home.js'
 import { buildHud, updateHud } from './view/hud.js'
@@ -16,7 +20,7 @@ const manual = new URLSearchParams(location.search).has('test')
 let world
 progress.value = 0.24
 try {
-  world = makeWorld(scene, byId('marks'))
+  world = await makeWorld(scene, byId('marks'))
 } catch (error) {
   boot.innerHTML =
     '<p>3D graphics unavailable</p><button class="btn" style="max-width:230px">Try again</button>'
@@ -48,6 +52,46 @@ const cancel = bindInput({
   blocked,
   note,
   pause: () => open('pause'),
+  invoke(id, lane) {
+    if (c.frozen) {
+      note('Resume to use a power')
+      return
+    }
+    if (s.scouting) {
+      returnPause = false
+      open('guide')
+      return
+    }
+    const loan = s.loans[id]
+    if (!loan.n && !s.hero.down) {
+      const f = FRIENDS[id]
+      if (!loan.away && dist(s.hero, f) <= FORD.callRadius) {
+        note('Step out of the circle, then return')
+        return
+      }
+      s.hero.goal = { x: f.x, y: f.y }
+      note('Returning to ' + f.home.toLowerCase())
+      cue('pick')
+      save()
+      return
+    }
+    const ev = call(s, id, lane)
+    if (!ev) {
+      note(
+        s.hero.down
+          ? 'Dara is down'
+          : !loan.n
+            ? 'Return to ' + FRIENDS[id].home
+            : loan.rest
+              ? 'Ready in ' + Math.ceil(loan.rest) + 's'
+              : 'Wall already raised'
+      )
+      return
+    }
+    feedback(ev)
+    save()
+    draw(0)
+  },
   inspect: (id) => open('banner', id),
   cast: () => {
     save()
@@ -90,6 +134,15 @@ function open(name, id) {
   if (s) save()
   dialog = name
   switch (name) {
+    case 'guide':
+      journal(
+        s?.book ?? prefs.book,
+        !!(games.crossing && !games.crossing.scouting)
+      )
+      break
+    case 'trials':
+      trials(games)
+      break
     case 'pause':
       panels.pausePanel(s, ready)
       if (prefs.name && prefs.name !== 'Dara')
@@ -102,7 +155,10 @@ function open(name, id) {
       panels.helpPanel(s?.mode, prefs.left)
       break
     case 'banner':
-      panels.bannerPanel(s.banners.find((b) => b.id === id))
+      panels.bannerPanel(
+        s.banners.find((b) => b.id === id),
+        s.mode === 'crossing'
+      )
       break
     case 'map':
       panels.mapPanel(s, v)
@@ -129,9 +185,19 @@ function showHome() {
   byId('hud').hidden = true
   byId('hud').innerHTML = ''
   byId('home').hidden = false
-  home(games, ready)
+  home(games, ready, prefs.book)
   v.reset()
   resize()
+  if (
+    !returning &&
+    !manual &&
+    !prefs.tips.fordNews &&
+    Object.keys(games).some((k) => k !== 'crossing')
+  ) {
+    prefs.tips.fordNews = true
+    put('settings', prefs)
+    note('New · The Split Ford. Saves in Original trials.')
+  }
   if (
     !manual &&
     returning &&
@@ -151,11 +217,16 @@ function start(mode, fresh = false) {
   document.body.className = 'play'
   byId('home').hidden = true
   byId('notice').hidden = true
-  s = !fresh && games[mode] ? games[mode] : createBattle(mode)
-  seconds = time(s)
+  s =
+    !fresh && games[mode]
+      ? games[mode]
+      : mode === 'crossing'
+        ? crossing(prefs.book)
+        : createBattle(mode)
+  seconds = time(s) + (s.scoutTick || 0) * STEP
   debt = 0
   Object.assign(c, blank())
-  if (!prefs.tips[mode]) {
+  if (mode !== 'crossing' && !prefs.tips[mode]) {
     c.tip =
       mode === 'alone'
         ? 'Drag on the ' +
@@ -171,7 +242,13 @@ function start(mode, fresh = false) {
   resize()
   save()
 }
+let returnPause = false
 function back() {
+  if (dialog === 'guide' && s && !returnPause) {
+    close()
+    draw()
+    return
+  }
   if (dialog === 'restore') {
     pending = null
     open('settings')
@@ -199,7 +276,38 @@ function loadCopy() {
   showHome()
   note('Save copy loaded')
 }
+function keepBook(book) {
+  prefs.book = guide(book)
+  if (!put('settings', prefs))
+    note('Storage full · Save a copy in Settings')
+  if (games.crossing) {
+    games.crossing.book = guide(book)
+    put('game:crossing', games.crossing)
+  }
+}
 const actions = {
+  guide: () => {
+    returnPause = dialog === 'pause'
+    open('guide')
+  },
+  equip: (el) => {
+    const saved = games.crossing
+    if (saved && !saved.scouting) return
+    const top = panel.querySelector('.scroll').scrollTop
+    equip(prefs.book, el.dataset.spirit)
+    keepBook(prefs.book)
+    if (!s) home(games, ready, prefs.book)
+    open('guide')
+    panel.querySelector('.scroll').scrollTop = top
+  },
+  begin: () => {
+    if (!s?.scouting) return
+    cancel()
+    begin(s)
+    cue('order')
+    save()
+    draw()
+  },
   back,
   home: showHome,
   again: () => start(s.mode, true),
@@ -236,7 +344,7 @@ document.addEventListener('click', (e) => {
   if (!mode && !key) return
   cue('pick')
   if (mode) start(mode)
-  else if (actions[key]) actions[key]()
+  else if (actions[key]) actions[key](el)
   else open(key)
 })
 panel.addEventListener('input', (e) => {
@@ -253,7 +361,10 @@ panel.addEventListener('input', (e) => {
       el.value + '%'
   configureSound(prefs)
   put('settings', prefs)
-  if (s) buildHud(s.mode, prefs)
+  if (s) {
+    buildHud(s.mode, prefs)
+    draw()
+  }
   if (el.name === 'quality') {
     reduced = false
     resize()
@@ -283,27 +394,67 @@ byId('panel').addEventListener('click', (e) => {
     draw(0)
   }
 })
+function feedback(ev) {
+  const f = FRIENDS[ev.id]
+  const labels = {
+    bond: () =>
+      f.name +
+      ' · ' +
+      (s.book.slots.includes(ev.id)
+        ? f.power + ' learned'
+        : 'Added to Elementals'),
+    refill: () => f.power + ' · Three uses restored',
+    burst: () => 'Dam burst · ' + ev.n + ' swept away',
+    river: () =>
+      ev.n ? 'Flood · ' + ev.n + ' swept away' : 'Flood missed',
+    wind: () =>
+      ev.turned ? 'Stone turned back' : 'Gust · ' + direction(ev.lane),
+    stone: () => 'Wall raised · ' + direction(ev.lane),
+    wagon: () => s.wagons + ' of 3 wagons safe',
+    road: () => ev.n + ' reached the road',
+  }
+  if (ev.type === 'bond') keepBook(s.book)
+  if (labels[ev.type]) note(labels[ev.type]())
+  if (
+    ev.type !== 'shoot' ||
+    (s.mode === 'crossing' ? s.tick % 44 < 22 : s.tick % 24 === 0)
+  )
+    cue(ev.type)
+  c.fx.push({
+    ...ev,
+    age: 0,
+    life:
+      ev.type === 'shoot'
+        ? 0.5
+        : ev.type === 'sweep'
+          ? 0.78
+          : labels[ev.type] ||
+              ['flank', 'brace', 'crash'].includes(ev.type)
+            ? 1
+            : 0.31,
+  })
+}
 function tick() {
-  step(s, c.stick)
-  seconds = time(s)
+  const split = s.mode === 'crossing'
+  if (split) playCrossing(s, c.stick)
+  else step(s, c.stick)
+  const frame = s.tick + (s.scoutTick || 0)
+  seconds = frame * STEP
   if (time(s) >= tipUntil) c.tip = ''
-  if (!c.tip && !prefs.tips.hold && time(s) > 15 && time(s) < 17) {
+  if (
+    !split &&
+    !c.tip &&
+    !prefs.tips.hold &&
+    time(s) > 15 &&
+    time(s) < 17
+  ) {
     c.tip = 'Keep 20 Walkers from reaching the road.'
     tipUntil = time(s) + 4
     prefs.tips.hold = true
     put('settings', prefs)
   }
-  if (s.hero.walk && s.tick % 7 === 0) cue('step')
-  for (const ev of s.events) {
-    if (ev.type !== 'shoot' || s.tick % 24 === 0) cue(ev.type)
-    if (ev.type === 'road') note(ev.n + ' Walkers reached the road')
-    c.fx.push({
-      ...ev,
-      age: 0,
-      life:
-        ev.type === 'shoot' ? 0.5 : ev.type === 'sweep' ? 0.78 : 0.31,
-    })
-  }
+  if (s.hero.walk && frame % 7 === 0) cue('step')
+  for (const ev of s.events) feedback(ev)
   for (const f of c.fx) f.age += STEP
   c.fx = c.fx.filter((f) => f.age < f.life)
   if (s.result) {
@@ -311,7 +462,7 @@ function tick() {
     put('game:' + s.mode, null)
     cue(s.result === 'win' ? 'win' : 'road')
     open('finish')
-  } else if (s.tick % 40 === 0) save()
+  } else if (frame % 40 === 0) save()
 }
 function loop(now) {
   requestAnimationFrame(loop)
@@ -355,13 +506,14 @@ function sleep() {
 }
 function update(fn) {
   ready = fn
-  if (!s) home(games, true)
+  if (!s) home(games, true, prefs.book)
   else if (dialog === 'pause') panels.pausePanel(s, true)
 }
 configureSound(prefs)
 onPhone({ resize, sleep, update })
 progress.value = 0.64
 world.draw(createBattle('command'), c, 0)
+world.draw(crossing(), c, 0)
 world.draw(null, c, 0)
 progress.value = 1
 showHome()

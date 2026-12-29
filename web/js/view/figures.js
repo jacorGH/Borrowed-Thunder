@@ -1,9 +1,10 @@
+import { elevation } from '../../data/crossing.js'
 import * as T from '../../vendor/three.module.min.js'
 import { BANNERS } from '../../data/field.js'
 import { count } from '../rules/battle.js'
 
 // Small, replaceable, block sprites. All of one kind share a draw.
-function paint(size, fn, soft = false) {
+export function paint(size, fn, soft = false) {
   const c = document.createElement('canvas')
   c.width = c.height = size
   const g = c.getContext('2d')
@@ -17,7 +18,7 @@ function paint(size, fn, soft = false) {
   return t
 }
 function soldier(id) {
-  const white = id === 'walkers',
+  const white = ['walkers', 'runner', 'thrower', 'brute'].includes(id),
     pike = id === 'pikes',
     shield = id === 'shields'
   const ink = white ? '#454159' : '#1b202d'
@@ -47,6 +48,26 @@ function soldier(id) {
       r(8, 18, 8, 2, '#bbbacc')
       r(5, 14, 2, 5, '#fff')
       r(17, 14, 2, 5, '#fff')
+      if (id === 'runner') {
+        r(2, 1, 5, 4, ink)
+        r(3, 1, 3, 3, '#ffe698')
+        r(5, 4, 15, 3, ink)
+        r(6, 4, 12, 1, '#ffae64')
+        r(18, 1, 3, 3, '#ffcf74')
+      } else if (id === 'brute') {
+        r(1, 10, 22, 9, ink)
+        r(2, 9, 5, 8, '#b0b3c1')
+        r(17, 9, 5, 8, '#b0b3c1')
+        r(7, 9, 10, 11, '#62607b')
+        r(8, 10, 8, 9, '#e2e1ee')
+        r(9, 13, 6, 1, ink)
+        r(11, 11, 2, 7, ink)
+      } else if (id === 'thrower') {
+        r(14, 0, 10, 10, ink)
+        r(15, 1, 8, 8, '#bc4760')
+        r(16, 1, 5, 4, '#ffb485')
+        r(18, 9, 3, 8, ink)
+      }
     } else {
       r(6, 7, 12, 2, ink)
       r(7, 6, 10, 1, '#dae3e7')
@@ -195,7 +216,7 @@ function radial(shadow) {
 }
 const dummy = new T.Object3D()
 const geometry = new T.PlaneGeometry(1, 1)
-function batch(scene, map, max, alpha = false, light = false) {
+export function batch(scene, map, max, alpha = false, light = false) {
   const material = new T.MeshBasicMaterial({
     map,
     alphaTest: alpha ? 0 : 0.4,
@@ -209,7 +230,7 @@ function batch(scene, map, max, alpha = false, light = false) {
   scene.add(mesh)
   return mesh
 }
-function instance(mesh, x, y, z, w, h, camera) {
+export function instance(mesh, x, y, z, w, h, camera) {
   dummy.position.set(x, z, -y)
   dummy.scale.set(w, h, 1)
   if (camera) dummy.quaternion.copy(camera.quaternion)
@@ -220,11 +241,26 @@ function instance(mesh, x, y, z, w, h, camera) {
 export function figures(scene, lamps) {
   const types = BANNERS.map((b) => batch(scene, soldier(b.id), 16))
   const walkers = batch(scene, soldier('walkers'), 340)
+  const special = Object.fromEntries(
+    ['runner', 'thrower', 'brute'].map((k) => [
+      k,
+      batch(scene, soldier(k), 104),
+    ])
+  )
+  let split = false
   const shade = batch(scene, radial(true), 410, true)
   const glow = batch(scene, radial(false), 40, true, true)
   const hero = batch(scene, dara(), 1)
   const banner = batch(scene, flag(), 4)
-  const batches = [...types, walkers, shade, glow, hero, banner]
+  const batches = [
+    ...types,
+    ...Object.values(special),
+    walkers,
+    shade,
+    glow,
+    hero,
+    banner,
+  ]
   function ranks(mesh, b, cam, t, scale = 1) {
     const n = count(b)
     for (let j = 0; j < n; j++) {
@@ -235,7 +271,11 @@ export function figures(scene, lamps) {
         : b.target
           ? 0.065 * Math.sin(t * 9 + j)
           : 0
-      const floor = y > 56 && y < 66 ? -0.22 : 0.05
+      const floor = split
+        ? elevation(x, y) + 0.045
+        : y > 56 && y < 66
+          ? -0.22
+          : 0.05
       const h = Math.max(
         scale * (mesh === walkers ? 1.89 : 2.03),
         cam.isOrthographicCamera ? cam.userData.min : 0
@@ -252,10 +292,11 @@ export function figures(scene, lamps) {
     }
   }
   return (s, cam, t, title, scale) => {
+    split = s?.mode === 'crossing'
     hero.material.depthTest = title
     hero.renderOrder = title ? 0 : 2
     for (const m of batches) m.count = 0
-    for (const l of lamps)
+    for (const l of split ? lamps.split : lamps.classic)
       if (!l.intro || title) {
         const a = 2.6 + Math.sin(t * 7 + l.x) * 0.19
         instance(glow, l.x, l.y - 0.18, l.z, a, a, cam)
@@ -276,16 +317,19 @@ export function figures(scene, lamps) {
       instance(banner, 55, 73, 13.8, 5.6, 5.6, cam)
     } else {
       s.banners.forEach((b, i) => ranks(types[i], b, cam, t))
-      for (const e of s.enemies) ranks(walkers, e, cam, t)
+      for (const e of s.enemies)
+        ranks(special[e.kind] || walkers, e, cam, t)
       const h = s.hero
       if (!h.down) {
         const height = 3.15 * scale
-        instance(shade, h.x, h.y - 0.23, 0.06, 2.35, 1.52)
+        const ground = split ? elevation(h.x, h.y) : 0
+        instance(shade, h.x, h.y - 0.23, ground + 0.06, 2.35, 1.52)
         instance(
           hero,
           h.x,
           h.y,
-          height * 0.51 +
+          ground +
+            height * 0.51 +
             (h.walk ? 0.14 * Math.abs(Math.sin(t * 12)) : 0),
           height,
           height,

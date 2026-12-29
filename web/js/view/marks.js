@@ -1,3 +1,7 @@
+import { FORD, FRIENDS, TYPES, high } from '../../data/crossing.js'
+import { flankOrder } from '../rules/crossing.js'
+import { magic, valleyLight } from './spirits.js'
+import { cart, effects } from './volleys.js'
 import { BANNERS, FIELD as F } from '../../data/field.js'
 import { clamp, count, spot, wet } from '../rules/battle.js'
 
@@ -30,8 +34,9 @@ function label(g, p, t, color, size = 15) {
 }
 export function flagPos(v, b) {
   const p = v.project(b)
-  const y =
-    p.y - 1.68 * v.py - 1.75 * v.px - 10 + Math.sin(b.dip * 8) * 7
+  let y = p.y - 1.68 * v.py - 1.75 * v.px - 10 + Math.sin(b.dip * 8) * 7
+  if (v.lift && b.id === 'slings' && high(b) && b.planted)
+    y = p.y + v.py + 13
   if (
     v.hero &&
     Math.abs(p.x - v.hero.x) < 32 &&
@@ -39,7 +44,10 @@ export function flagPos(v, b) {
     y < v.hero.y + 21
   ) {
     return {
-      x: p.x + (p.x > v.w / 2 ? -1 : 1) * (2 * v.px + 14),
+      x:
+        p.x +
+        (p.x > v.w / 2 ? 1 : -1) *
+          (v.lift ? 2.3 * v.px + 10 : -2 * v.px - 14),
       y: p.y - 1.2 * v.py,
     }
   }
@@ -157,7 +165,12 @@ export function paintField(g, v, s, c, t) {
   g.fillStyle = shade
   g.fillRect(0, 0, w, h)
   const mid = v.project({ x: F.middle, y: 61 })
-  if (s.water > 0) {
+  const split = s.mode === 'crossing'
+  if (split) {
+    valleyLight(g, v, t)
+    magic(g, v, s, c, t, ring, label)
+    cart(g, v, s)
+  } else if (s.water > 0) {
     const left = mid.x - F.halfGap * v.px
     g.fillStyle = '#76fbff48'
     g.fillRect(left, mid.y - v.py * 5, v.px * 12, v.py * 10)
@@ -179,7 +192,11 @@ export function paintField(g, v, s, c, t) {
     g.setLineDash([])
   }
   const road = v.project({ x: 40, y: F.road })
-  if (road.y < h - (s.mode === 'above' ? 138 : 58) && road.y > 74)
+  if (
+    !split &&
+    road.y < h - (s.mode === 'above' ? 138 : 58) &&
+    road.y > 74
+  )
     label(g, { x: w / 2, y: road.y + 6 }, 'ROAD', gold, 13)
   for (const e of s.enemies) {
     const a = v.project(e)
@@ -187,12 +204,13 @@ export function paintField(g, v, s, c, t) {
     if (e.warning)
       ring(g, a, 4 * v.px, '#fc5c40', 2 + 4 * e.warning, 0.65)
     if (e.id === s.mark) ring(g, a, v.px * 3, '#ffab55', 2, 0.68)
-    if (e.hp < F.hp * F.bodies || s.mark === e.id) {
+    const size = split ? TYPES[e.kind].n : F.bodies
+    if (e.hp < F.hp * size || s.mark === e.id) {
       const y = a.y - v.py * 1.8 - v.px * 1.8 - 7
       g.fillStyle = dark
       g.fillRect(a.x - 17, y, 34, 5)
       g.fillStyle = '#fff3e0'
-      g.fillRect(a.x - 16, y + 1, (32 * e.hp) / (F.hp * F.bodies), 3)
+      g.fillRect(a.x - 16, y + 1, (32 * e.hp) / (F.hp * size), 3)
     }
   }
   const hPos = v.project(s.hero)
@@ -200,6 +218,7 @@ export function paintField(g, v, s, c, t) {
   if (!s.hero.down) {
     const warn = s.enemies.some((e) => e.warning)
     if (
+      !split &&
       !s.cool &&
       s.hero.y < F.bank - F.distance &&
       (!c.selected || c.selected === 'dara') &&
@@ -233,20 +252,36 @@ export function paintField(g, v, s, c, t) {
     if (b.goal) destination(g, v, b, b.goal, BANNERS[i].color)
     if (sel)
       ring(g, v.project(b), v.px * 3.2, BANNERS[i].color, 3, 0.65)
+    if (
+      split &&
+      (b.boost || (b.id === 'slings' && high(b) && b.planted))
+    ) {
+      const a = flagPos(v, b)
+      g.fillStyle = '#101b27'
+      g.fillRect(a.x - 30, a.y - 9, 14, 18)
+      g.fillStyle = b.boost ? '#ffca5c' : '#fff6a9'
+      g.font = 'bold 15px sans-serif'
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.fillText(b.boost ? '+' : '↑', a.x - 23, a.y)
+    }
     markFlag(g, v, b, i, sel)
   }
   if (c.aim && c.selected) {
     const i = BANNERS.findIndex((b) => b.id === c.selected)
     const a = i < 0 ? s.hero : s.banners[i]
+    const target = v.ground(c.aim.x, c.aim.y)
+    const flank = split && flankOrder(s, c.selected, target)
     destination(
       g,
       v,
       a,
-      spot(v.ground(c.aim.x, c.aim.y), i < 0),
+      spot(flank || target, i < 0),
       i < 0 ? gold : BANNERS[i].color
     )
   }
   for (const f of c.fx || []) event(g, v, f)
+  if (split) effects(g, v, s, c, ring, label)
   if (c.joystick) {
     const a = c.joystick
     g.fillStyle = '#0b152468'
@@ -275,11 +310,14 @@ export function drawMap(canvas, s, view, large = false) {
   g.fillStyle = '#425464'
   g.fillRect(18, 0, 44, 112)
   g.fillStyle = '#5d6469'
-  g.fillRect(34, 0, 12, 112)
+  const split = s.mode === 'crossing'
+  if (split) for (const x of FORD.lanes) g.fillRect(x - 3.5, 0, 7, 112)
+  else g.fillRect(34, 0, 12, 112)
   g.fillStyle = '#197896'
   g.fillRect(0, 56, 80, 10)
   g.fillStyle = '#83dedc'
-  g.fillRect(34, 56, 12, 10)
+  if (split) for (const x of FORD.lanes) g.fillRect(x - 3.5, 56, 7, 10)
+  else g.fillRect(34, 56, 12, 10)
   g.fillStyle = gold
   g.fillRect(9, 19.4, 62, 1.2)
   const dot = (b, r, color) => {
@@ -291,6 +329,9 @@ export function drawMap(canvas, s, view, large = false) {
     g.lineWidth = 0.64
     g.stroke()
   }
+  if (split)
+    for (const f of Object.values(FRIENDS))
+      dot(f, large ? 2 : 2.9, f.color)
   for (const e of s.enemies) dot(e, large ? 1.8 : 2.8, '#fff')
   s.banners.forEach((b, i) => {
     if (b.hp) dot(b, large ? 2.3 : 3.7, BANNERS[i].color)

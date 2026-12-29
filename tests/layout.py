@@ -39,12 +39,18 @@ with sync_playwright() as p:
             content=f":root{{--top:{top}px;--bot:{bot}px;--l:{edge}px;--r:{edge}px}}"
         )
         states.append((w, "home", page.evaluate(inspect)))
-        for mode in ("command", "above", "alone"):
+        for mode in ("crossing", "command", "above", "alone"):
+            if mode != "crossing":
+                page.tap("[data-do=trials]")
             page.tap("[data-mode=" + mode + "]")
+            if mode == "crossing":
+                page.evaluate(
+                    "trial.state().hero.goal={x:40,y:40};trial.step(40);trial.state().hero.goal={x:31,y:51};trial.step(79)"
+                )
             states.append((w, mode, page.evaluate(inspect)))
             page.tap("[data-do=pause]")
             page.tap("[data-do=leave]")
             page.tap("[data-do=home]")
-        print(states[-4:], flush=True)
+        print(states[-5:], flush=True)
     assert not any(errors for _, _, errors in states)
     browser.close()

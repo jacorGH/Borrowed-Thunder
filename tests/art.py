@@ -20,6 +20,7 @@ with sync_playwright() as p:
         page.screenshot(path=str(assets / (name + ".png")))
     page.set_viewport_size(dict(width=1200, height=630))
     page.goto(URL + "?test")
+    page.wait_for_function("!!window.trial")
     page.add_style_tag(
         content="""
       .menu{display:none} .title #world{width:67%;left:33%;height:100%}

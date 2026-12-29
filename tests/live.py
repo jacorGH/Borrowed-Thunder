@@ -13,6 +13,7 @@ with sync_playwright() as p:
       window.AudioContext=function(){window.testAudio=new Real();return window.testAudio}
     """)
     page.goto(URL)
+    page.tap("[data-do=trials]")
     page.tap("[data-mode=command]")
     page.wait_for_function(
         'document.querySelector("#clock b").innerText!=="3:00"'
@@ -62,6 +63,7 @@ with sync_playwright() as p:
         "window.AudioContext=function(){throw Error('No audio')}"
     )
     page.goto(URL + "?test")
+    page.tap("[data-do=trials]")
     page.tap("[data-mode=above]")
     page.evaluate("trial.step(250)")
     assert page.evaluate("trial.state().tick") == 250

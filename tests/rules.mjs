@@ -54,7 +54,7 @@ function robot(mode, defend = true, delay = 0) {
   return s
 }
 const expected = robot('above')
-for (const id of Object.keys(MODES)) {
+for (const id of Object.keys(MODES).filter((id) => id !== 'crossing')) {
   const idle = robot(id, false)
   assert.equal(idle.result, 'road')
   assert(idle.passed >= 20)

@@ -1,3 +1,6 @@
+import { FORD, high, side, FRIENDS, IDS } from '../../data/crossing.js'
+import { flankOrder } from '../rules/crossing.js'
+import { bestLane } from '../rules/neighbors.js'
 import { BANNERS } from '../../data/field.js'
 import { dist, flood, order, rotate, inReach } from '../rules/battle.js'
 import { flagPos } from '../view/marks.js'
@@ -5,6 +8,8 @@ import { byId } from '../home.js'
 
 export function blank() {
   return {
+    spell: '',
+    bank: null,
     stick: { x: 0, y: 0 },
     joystick: null,
     slow: false,
@@ -23,6 +28,8 @@ export function bindInput(api) {
   function clear() {
     clearTimeout(hold)
     drag = null
+    c.spell = ''
+    c.bank = null
     c.selected = ''
     c.slow = false
     c.aim = null
@@ -37,10 +44,19 @@ export function bindInput(api) {
     if (msg) api.note(msg)
   }
   function issue(id, p) {
-    if (order(api.game(), id, p)) {
+    if (
+      api.game().mode === 'crossing' &&
+      p &&
+      id === 'slings' &&
+      high(p)
+    )
+      p = FORD.hill
+    const flank =
+      api.game().mode === 'crossing' && flankOrder(api.game(), id, p)
+    if (order(api.game(), id, flank || p)) {
       const name =
         id === 'dara' ? 'Dara' : BANNERS.find((b) => b.id === id).name
-      sound(name + (p ? ' moving' : ' following'))
+      sound(name + (flank ? ' flanking' : p ? ' moving' : ' following'))
     }
     clear()
   }
@@ -57,6 +73,11 @@ export function bindInput(api) {
   }
   function cast() {
     const s = api.game()
+    if (s.mode === 'crossing') {
+      const id = s.book.slots[0]
+      if (id) api.invoke(id)
+      return
+    }
     if (c.frozen) {
       api.note('Resume to call the river')
       return
@@ -96,6 +117,46 @@ export function bindInput(api) {
     const chip = e.target.closest('#roster')
     const el = e.target.closest('button') || e.target
     if (el.setPointerCapture) el.setPointerCapture(e.pointerId)
+    const power = e.target.closest('[data-power]')
+    if (power && !drag) {
+      clear()
+      const id = power.dataset.power
+      if (s.scouting || c.frozen || !s.loans[id].n) {
+        api.invoke(id)
+        return
+      }
+      c.spell = id
+      c.bank = bestLane(s, id)
+      c.slow = true
+      drag = { ...p, pid: e.pointerId, power: id }
+      return
+    }
+    if (
+      s.mode === 'crossing' &&
+      !drag &&
+      !data &&
+      !wheel &&
+      !c.selected
+    ) {
+      const site = IDS.map((id) => FRIENDS[id]).find((f) => {
+        const a = v.project(f)
+        return (
+          Math.abs(a.x - p.x) <= Math.max(23, 2 * v.px) &&
+          p.y >= a.y - (s.scouting ? 63 : 34) &&
+          p.y <= a.y + 18
+        )
+      })
+      if (
+        site &&
+        !s.hero.down &&
+        !c.frozen &&
+        (s.scouting || !unitAt(s, p))
+      ) {
+        s.hero.goal = { x: site.x, y: site.y }
+        api.cue('pick')
+        return
+      }
+    }
     if (e.target.closest('#flood')) {
       cast()
       return
@@ -105,9 +166,15 @@ export function bindInput(api) {
       : !solo && !wheel && !c.selected
         ? unitAt(s, p)
         : ''
+    const foe =
+      s.mode === 'crossing' &&
+      s.enemies.some(
+        (a) => dist(v.project(a), p) < Math.max(26, 2.3 * v.px)
+      )
     const hand = api.prefs().left ? p.x > v.w * 0.53 : p.x < v.w * 0.47
     if (
       !above &&
+      !foe &&
       !id &&
       !wheel &&
       hand &&
@@ -180,7 +247,8 @@ export function bindInput(api) {
       clearTimeout(hold)
     }
     if (drag.moved) {
-      if (c.selected) c.aim = p
+      if (drag.power) c.bank = side(v.ground(p.x, p.y).x)
+      else if (c.selected) c.aim = p
       else if (s.mode === 'above')
         v.pan(p.x - drag.last.x, p.y - drag.last.y)
     }
@@ -203,6 +271,12 @@ export function bindInput(api) {
       clear()
       return
     }
+    if (d.power) {
+      const lane = d.moved ? side(v.ground(p.x, p.y).x) : c.bank
+      clear()
+      api.invoke(d.power, lane)
+      return
+    }
     const solo = s.mode === 'alone'
     if (solo) {
       if (d.id) api.inspect(d.id)
@@ -219,7 +293,7 @@ export function bindInput(api) {
       }
     }
     if (d.id && !d.moved) {
-      if (d.chip && s.mode === 'command') {
+      if (d.chip && (s.mode === 'command' || s.mode === 'crossing')) {
         issue(d.id, null)
         return
       }

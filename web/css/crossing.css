@@ -1,0 +1,162 @@
+#journal,
+#begin {
+  min-height: 48px;
+  font-size: 17px;
+  font-weight: 600;
+  gap: 5px;
+  width: min(34vw, 146px);
+  color: var(--gold);
+}
+#begin {
+  position: absolute;
+  left: 50%;
+  margin-left: calc(clamp(78px, 21vw, 116px) * -0.5);
+  width: clamp(78px, 21vw, 116px);
+  background: linear-gradient(#ffe29b, #edb75d);
+  color: #271e17;
+  font-size: 21px;
+}
+#powers {
+  position: absolute;
+  right: calc(var(--end) + 4px);
+  bottom: calc(var(--bottom) + var(--diam) + 12px);
+  display: flex;
+  gap: 10px;
+  opacity: var(--alpha);
+}
+.left #powers {
+  left: calc(var(--end) + 4px);
+  right: auto;
+}
+#powers button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+  width: calc(var(--key) * 1.24);
+  height: calc(var(--key) * 1.24);
+  border-radius: 50%;
+  color: var(--c);
+  background: radial-gradient(ellipse at top, #344555, #091527);
+  border: 2px solid var(--c);
+  box-shadow:
+    0 0 0 3px #101929,
+    0 0 12px #0e172a77;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+}
+#powers button.spent {
+  color: #e6ded0;
+  border-color: #9a968a;
+  background: #1b2634;
+}
+#powers button.aiming {
+  background: var(--c);
+  color: #132239;
+}
+#powers svg {
+  width: 21px;
+  height: 20px;
+}
+#powers i {
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.entry {
+  padding: 8px 1px 10px;
+  border-top: 1px solid #d5ad734d;
+}
+.entry div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--c);
+  font-size: 19px;
+}
+.entry button {
+  margin-left: auto;
+  min-width: 85px;
+  padding: 0 9px;
+  font-size: 16px;
+  color: var(--c);
+  border: 1px solid var(--c);
+  border-radius: 4px;
+}
+.entry button.chosen {
+  color: #102030;
+  background: var(--c);
+}
+.entry p {
+  font-size: 16px;
+  margin: 4px 0;
+}
+.entry q {
+  font-size: 15px;
+  color: var(--fog);
+  font-style: italic;
+}
+.trials {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+#home [data-mode='crossing'] {
+  background: linear-gradient(105deg, #fff7cd, #cb8431);
+}
+#home [data-mode='crossing']:before {
+  background: linear-gradient(105deg, #604025, #392e28 75%, #352d2b);
+}
+#home [data-mode='crossing'] small {
+  color: #ffdd9f;
+}
+@media (orientation: landscape) {
+  #journal,
+  #begin {
+    min-height: 44px;
+  }
+  #hud.crossing #powers {
+    bottom: calc(var(--bottom) + var(--diam) + 6px);
+  }
+  #hud.crossing #status {
+    font-size: 14px;
+    max-width: 53vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  #hud.crossing {
+    --key: clamp(44px, calc(46px * var(--size)), 49px);
+  }
+  #hud.crossing #powers {
+    bottom: calc(var(--bottom) + var(--diam) + 3px);
+  }
+}
+/* Short screens keep the two powers on either side of the upper flag. */
+@media (orientation: portrait) and (max-height: 745px) {
+  #hud.crossing {
+    --key: clamp(44px, calc(48px * var(--size)), 52px);
+  }
+  #hud.crossing #powers {
+    right: var(--end);
+    bottom: calc(var(--bottom) + var(--key) * 2.75);
+    width: var(--diam);
+    justify-content: space-between;
+  }
+  #hud.crossing.left #powers {
+    left: var(--end);
+    right: auto;
+  }
+  #hud.crossing #powers button {
+    width: calc(var(--key) * 1.06);
+    height: calc(var(--key) * 1.06);
+    font-size: 14px;
+  }
+  #hud.crossing #powers svg {
+    height: 17px;
+  }
+  #hud.crossing #powers i {
+    font-size: 9px;
+  }
+}

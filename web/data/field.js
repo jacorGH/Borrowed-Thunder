@@ -1,5 +1,5 @@
 // Metres, seconds, and health. North is +y. Never rename a save id.
-export const VERSION = '0.1.0'
+export const VERSION = '0.2.0'
 export const STEP = 1 / 20
 export const FIELD = {
   width: 80,
@@ -91,6 +91,12 @@ export const BANNERS = [
   },
 ]
 export const MODES = {
+  crossing: {
+    name: 'The Split Ford',
+    icon: 'command',
+    desc: 'Command on foot · 90 seconds',
+    tip: 'Walk into a glowing circle to meet a spirit.',
+  },
   above: {
     name: 'From Above',
     icon: 'above',

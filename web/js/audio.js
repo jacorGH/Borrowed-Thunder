@@ -6,6 +6,17 @@ let audio,
 let buzz = true,
   level = 0.64
 const specs = {
+  bond: [305, 1210, 0.63, 0.21, 'sine', 0.04],
+  refill: [350, 690, 0.45, 0.21, 'sine', 0.05],
+  stone: [176, 45, 0.51, 0.28, 'triangle', 0.19],
+  river: [151, 58, 0.78, 0.15, 'sine', 0.26],
+  wind: [360, 1050, 0.42, 0.09, 'sine', 0.2],
+  burst: [149, 38, 1.12, 0.26, 'triangle', 0.25],
+  warning: [740, 420, 0.41, 0.17, 'triangle', 0.04],
+  crash: [115, 45, 0.34, 0.25, 'triangle', 0.16],
+  brace: [298, 118, 0.31, 0.18, 'triangle', 0.18],
+  flank: [248, 434, 0.27, 0.18, 'sine', 0.08],
+  wagon: [244, 526, 0.64, 0.19, 'sine', 0.03],
   pick: [480, 290, 0.105, 0.235, 'sine'],
   order: [208, 235, 0.46, 0.23, 'sawtooth'],
   plant: [125, 58, 0.14, 0.23, 'sine', 0.09],
@@ -70,7 +81,7 @@ export function cue(name) {
     if (
       buzz &&
       navigator.vibrate &&
-      ['flood', 'order', 'ouch', 'win'].includes(name)
+      ['flood', 'burst', 'bond', 'order', 'ouch', 'win'].includes(name)
     ) {
       navigator.vibrate(name === 'flood' ? 35 : 15)
     }
@@ -95,18 +106,29 @@ export function cue(name) {
     } else envelope(osc, vol, d, t)
     osc.start(t)
     osc.stop(t + d)
-    if (name === 'flood') {
+    if (['flood', 'river', 'burst', 'wind'].includes(name)) {
       const wash = audio.createBufferSource()
       wash.buffer = noise
       wash.loop = true
       const low = audio.createBiquadFilter()
+      const length =
+        name === 'flood'
+          ? 5.7
+          : name === 'wind'
+            ? 1.15
+            : name === 'river'
+              ? 1.65
+              : 2.25
       low.frequency.setValueAtTime(370, t)
-      low.frequency.linearRampToValueAtTime(1950, t + 0.56)
-      low.frequency.linearRampToValueAtTime(390, t + 4.8)
+      low.frequency.linearRampToValueAtTime(
+        name === 'wind' ? 3250 : 1950,
+        t + length * 0.15
+      )
+      low.frequency.linearRampToValueAtTime(390, t + length * 0.87)
       wash.connect(low)
-      envelope(low, 0.155, 5.7, t + 0.06)
+      envelope(low, name === 'flood' ? 0.155 : 0.135, length, t + 0.06)
       wash.start(t)
-      wash.stop(t + 5.9)
+      wash.stop(t + length + 0.15)
     }
     if (air) {
       const src = audio.createBufferSource()

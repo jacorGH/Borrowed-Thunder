@@ -2,6 +2,7 @@
 
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -24,10 +25,18 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     shutil.copytree(here / "web", target / "web")
     sw = target / "sw.js"
     source = sw.read_text()
+    previous = os.getenv("TRIAL_PREVIOUS")
     old = source.replace(
-        "borrowed-thunder-0.1.0-", "borrowed-thunder-fixture-"
+        "borrowed-thunder-0.2.0-", "borrowed-thunder-fixture-"
     )
     assert old != source
+    if previous:
+        previous = Path(previous)
+        shutil.copy(previous / "index.html", target / "index.html")
+        shutil.rmtree(target / "web")
+        shutil.copytree(previous / "web", target / "web")
+        old = (previous / "sw.js").read_text()
+        assert "borrowed-thunder-0.1.0-" in old
     sw.write_text(old)
     server = ThreadingHTTPServer(
         ("127.0.0.1", 0), partial(Handler, directory=directory)
@@ -39,14 +48,19 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     page.goto(url + "?test")
     page.evaluate("caches.open('sibling-game-v3').then(()=>true)")
     page.wait_for_function("!!navigator.serviceWorker.controller")
+    if not previous:
+        page.tap("[data-do=trials]")
     page.tap("[data-mode=alone]")
     page.evaluate("trial.step(225)")
+    if previous:
+        shutil.copy(here / "index.html", target / "index.html")
+        shutil.copytree(here / "web", target / "web", dirs_exist_ok=True)
     # A stale asset simulates a partially propagated GitHub Pages deploy.
     asset = target / "web/css/base.css"
     clean = asset.read_bytes()
     asset.write_bytes(clean + b"/* stale */")
     sw.write_text(
-        source.replace("borrowed-thunder-0.1.0-", "borrowed-thunder-bad-")
+        source.replace("borrowed-thunder-0.2.0-", "borrowed-thunder-bad-")
     )
     outcome = page.evaluate("""async () => {
       const r=await navigator.serviceWorker.ready
@@ -77,13 +91,15 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     page.tap("[data-do=update]")
     with page.expect_navigation():
         page.tap("[data-do=activate]")
+    page.tap("[data-do=trials]")
     page.tap("[data-mode=alone]")
     assert page.evaluate("trial.state().tick") == 225
     names = page.evaluate("caches.keys()")
     assert "sibling-game-v3" in names and len(names) == 2, names
-    assert any(key.startswith("borrowed-thunder-0.1.0-") for key in names)
+    assert any(key.startswith("borrowed-thunder-0.2.0-") for key in names)
     page.context.set_offline(True)
     page.reload()
+    page.tap("[data-do=trials]")
     page.tap("[data-mode=alone]")
     assert page.evaluate("trial.state().tick") == 225
     print(

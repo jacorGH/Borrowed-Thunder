@@ -1,9 +1,11 @@
+import { valley, loadGround } from './valley.js'
+import { elevation } from '../../data/crossing.js'
 import * as T from '../../vendor/three.module.min.js'
 import { makeTerrain, makeRiver } from './terrain.js'
 import { figures } from './figures.js'
 import { clamp } from '../rules/battle.js'
 import { paintField } from './marks.js'
-export function makeWorld(canvas, overlay) {
+export async function makeWorld(canvas, overlay) {
   const gl = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -14,9 +16,16 @@ export function makeWorld(canvas, overlay) {
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 350)
   const cover = new T.PerspectiveCamera(47, 1, 0.1, 170)
   const fog = new T.Fog(0xd09c77, 20, 90)
-  const terrain = makeTerrain(scene)
-  const river = makeRiver(scene)
-  const drawTroops = figures(scene, terrain.lamps)
+  const classic = new T.Group(),
+    grove = new T.Group()
+  scene.add(classic, grove)
+  const terrain = makeTerrain(classic)
+  const river = makeRiver(classic)
+  const ford = valley(grove, terrain.intro, await loadGround())
+  const drawTroops = figures(scene, {
+    split: ford.lamps,
+    classic: terrain.lamps,
+  })
   const ctx = overlay.getContext('2d')
   const v = {
     x: 40,
@@ -27,17 +36,24 @@ export function makeWorld(canvas, overlay) {
     py: 1,
     zoom: 1,
     focus: null,
+    lift: 0,
     project(a) {
       return {
         x: this.w / 2 + (a.x - this.x) * this.px,
-        y: this.h / 2 - (a.y - this.y) * this.py,
+        y:
+          this.h / 2 -
+          (a.y - this.y) * this.py -
+          (this.lift ? this.lift * elevation(a.x, a.y) : 0),
       }
     },
     ground(x, y) {
-      return {
-        x: this.x + (x - this.w / 2) / this.px,
-        y: this.y - (y - this.h / 2) / this.py,
-      }
+      const u = this.x + (x - this.w / 2) / this.px
+      const flat = this.y - (y - this.h / 2) / this.py
+      let north = flat
+      if (this.lift)
+        for (let i = 0; i < 5; i++)
+          north = flat - (this.lift * elevation(u, north)) / this.py
+      return { x: u, y: north }
     },
     pan(x, y) {
       this.x = clamp(this.x - x / this.px, 10, 70)
@@ -72,19 +88,36 @@ export function makeWorld(canvas, overlay) {
   }
   function playCamera(s, controls, delta) {
     const { w, h } = v
+    const split = s.mode === 'crossing'
     v.zoom +=
-      ((controls.slow ? 1.33 : 1) - v.zoom) * Math.min(1, delta * 9)
+      ((controls.slow ? (split ? 1.11 : 1.33) : 1) - v.zoom) *
+      Math.min(1, delta * 9)
     const wide = w > h
     const tactical = s.mode === 'above'
-    const across = (wide ? 50 : 28) * (tactical ? 1.18 : 1) * v.zoom
+    const across =
+      (wide ? (split ? 59 : 50) : split ? 34 : 28) *
+      (tactical ? 1.18 : 1) *
+      v.zoom
     v.px = w / across
     const incline = clamp(
-      h / v.px / (tactical ? 61 : 55),
-      0.36,
+      h / v.px / (split ? 65 : tactical ? 61 : 55),
+      split ? 0.44 : 0.36,
       tactical ? 0.95 : 0.77
     )
     v.py = v.px * incline
-    if (!tactical) {
+    v.lift = split ? v.px * Math.sqrt(1 - incline * incline) : 0
+    if (split) {
+      const h = s.hero
+      const k = Math.min(1, delta * 7)
+      const shift = h.x - 40
+      const tx =
+        40 +
+        shift * 0.11 +
+        Math.sign(shift) * Math.max(0, Math.abs(shift) - 10) * 0.73
+      const ty = 47 + (h.y - 40) * 0.29 + Math.min(0, h.y - 30) * 0.57
+      v.x += (tx - v.x) * k
+      v.y += (ty - v.y) * k
+    } else if (!tactical) {
       const a = v.focus || s.hero
       const k = Math.min(1, delta * 9)
       v.x += (a.x - v.x) * k
@@ -108,6 +141,9 @@ export function makeWorld(canvas, overlay) {
     const title = !s
     const { w, h } = v
     if (!w || !h) return
+    const split = s?.mode === 'crossing'
+    grove.visible = split
+    classic.visible = !split
     terrain.intro.visible = title
     scene.fog = title ? fog : null
     if (title) {
@@ -115,7 +151,7 @@ export function makeWorld(canvas, overlay) {
       cover.lookAt(40, 2.75, -54)
     } else playCamera(s, controls, delta)
     const camera = title ? cover : cam
-    river.clock.value = seconds
+    ford.river.clock.value = river.clock.value = seconds
     river.surge.value = s ? Math.min(1, s.water * 3) : 0
     drawTroops(s, camera, seconds, title, Math.max(1, 13 / v.px))
     gl.render(scene, camera)

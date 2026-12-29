@@ -1,3 +1,5 @@
+import { FORD as R } from '../../data/crossing.js'
+import { situation, borrowHud, scoutBar, powers } from './borrow.js'
 import { BANNERS, FIELD as F } from '../../data/field.js'
 import { byId, clock } from '../home.js'
 import { icon } from './icons.js'
@@ -13,13 +15,15 @@ function key(b, slot = false) {
 export function buildHud(mode, prefs) {
   const bar = byId('hud')
   bar.hidden = false
-  bar.className = mode + (prefs.left ? ' left' : '')
+  const split = mode === 'crossing'
+  bar.className =
+    (split ? 'command crossing' : mode) + (prefs.left ? ' left' : '')
   bar.style.setProperty('--size', prefs.size / 100)
   bar.style.setProperty('--alpha', prefs.opacity / 100)
-  const command = mode === 'command',
+  const command = split || mode === 'command',
     above = mode === 'above'
   bar.innerHTML = `
- <div id="bar">
+ <div id="bar">${split ? scoutBar : ''}
    <div class="plate" id="totals">
     <div><small>Passed</small><b id="passed"></b></div>
     <div><small>Falls</small><b id="falls"></b></div>
@@ -40,7 +44,7 @@ export function buildHud(mode, prefs) {
  </div>`
      : ''
  }
- <button id="flood" aria-label="Flood">${icon('flood')}<span></span></button>
+ ${split ? powers : '<button id="flood" aria-label="Flood">' + icon('flood') + '<span></span></button>'}
  <div id="hp" class="plate"><span>Dara</span><i></i><i></i><i></i><i></i></div>
  <button class="plate" id="frozen" data-do="resume" hidden>${icon('play')}Resume</button>`
 }
@@ -48,11 +52,16 @@ function write(el, txt) {
   if (el.textContent !== txt) el.textContent = txt
 }
 export function updateHud(s, c, v) {
-  write(byId('passed'), s.passed + ' / ' + F.limit)
+  const split = s.mode === 'crossing',
+    rules = split ? R : F
+  write(byId('passed'), s.passed + ' / ' + rules.limit)
   write(byId('falls'), s.falls + ' / ' + F.falls)
-  write(byId('clock').querySelector('b'), clock(time(s)))
+  write(
+    byId('clock').querySelector('b'),
+    clock(time(s), rules.duration)
+  )
   byId('clock').querySelector('i').style.width =
-    (100 * time(s)) / F.duration + '%'
+    (100 * time(s)) / rules.duration + '%'
   const keys = byId('hud').querySelectorAll('[data-id]')
   keys.forEach((el) => {
     const id = el.dataset.id
@@ -65,9 +74,9 @@ export function updateHud(s, c, v) {
     if (!wheel) {
       el.style.setProperty(
         '--hp',
-        (i < 0 ? b.hp / 4 : count(b) / 16) * 100 + '%'
+        (i < 0 ? b.hp / 4 : count(b) / (split ? 12 : 16)) * 100 + '%'
       )
-      if (s.mode === 'command') el.hidden = b.follow || !b.hp
+      if (split || s.mode === 'command') el.hidden = b.follow || !b.hp
     } else {
       const n = (BANNERS[i].slot + s.turn) % 4
       el.style.setProperty('--dx', [0, 1, 0, -1][n])
@@ -76,16 +85,19 @@ export function updateHud(s, c, v) {
   })
   const hot = s.enemies.some((e) => wet(e) && !e.washed)
   const ready = !s.cool && inReach(s)
-  const f = byId('flood')
-  f.className = ready ? (hot ? 'hot' : '') : 'dry'
-  write(
-    f.lastElementChild,
-    s.water
-      ? 'Flood ' + Math.ceil(s.water)
-      : s.cool
-        ? Math.ceil(s.cool) + 's'
-        : 'Flood'
-  )
+  if (split) borrowHud(s, c, write)
+  else {
+    const f = byId('flood')
+    f.className = ready ? (hot ? 'hot' : '') : 'dry'
+    write(
+      f.lastElementChild,
+      s.water
+        ? 'Flood ' + Math.ceil(s.water)
+        : s.cool
+          ? Math.ceil(s.cool) + 's'
+          : 'Flood'
+    )
+  }
   if (byId('stick')) byId('stick').hidden = !!c.joystick
   ;[...byId('hp').querySelectorAll('i')].forEach((el, i) =>
     el.classList.toggle('empty', i >= s.hero.hp)
@@ -95,25 +107,32 @@ export function updateHud(s, c, v) {
   const msg = s.hero.down
     ? 'Dara returns in ' + Math.ceil(s.hero.down) + 's'
     : c.selected
-      ? (c.aim ? 'Release to plant' : 'Tap a destination') +
-        (c.frozen ? '' : ' · ⅕ speed')
-      : c.slow
-        ? 'Turning · ⅕ speed'
-        : s.water
-          ? 'Flood · ' +
-            Math.ceil(s.water) +
-            's  /  ' +
-            (s.washed - s.lastSweep) +
-            ' swept away'
-          : need && !s.cool && (!c.tip || s.mode === 'above')
-            ? s.mode === 'above'
-              ? call
-              : 'Move Dara ' + need + ' m toward the river'
-            : hot && ready
-              ? 'Walkers in the ford · Flood now'
-              : hot && !s.cool
-                ? 'Move Dara toward the river'
-                : ''
+      ? (split &&
+        c.selected !== 'slings' &&
+        s.enemies.some((e) => e.target && e.target !== c.selected)
+          ? 'Tap an engaged foe to flank'
+          : c.aim
+            ? 'Release to plant'
+            : 'Tap a destination') + (c.frozen ? '' : ' · ⅕ speed')
+      : split
+        ? situation(s, c)
+        : c.slow
+          ? 'Turning · ⅕ speed'
+          : s.water
+            ? 'Flood · ' +
+              Math.ceil(s.water) +
+              's  /  ' +
+              (s.washed - s.lastSweep) +
+              ' swept away'
+            : need && !s.cool && (!c.tip || s.mode === 'above')
+              ? s.mode === 'above'
+                ? call
+                : 'Move Dara ' + need + ' m toward the river'
+              : hot && ready
+                ? 'Walkers in the ford · Flood now'
+                : hot && !s.cool
+                  ? 'Move Dara toward the river'
+                  : ''
   byId('status').hidden = !msg || c.frozen
   write(byId('status'), msg)
   byId('tip').hidden = !c.tip || c.frozen
