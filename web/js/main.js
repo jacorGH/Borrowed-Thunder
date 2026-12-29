@@ -1,0 +1,390 @@
+import { STEP, FIELD as F, MODES } from '../data/field.js'
+import { createBattle, step, time } from './rules/battle.js'
+import { makeWorld } from './view/world.js'
+import { home, byId } from './home.js'
+import { buildHud, updateHud } from './view/hud.js'
+import { bindInput, blank } from './input/touch.js'
+import { read, put, checkCopy, exportCopy, onPhone } from './phone.js'
+import { cue, configureSound } from './audio.js'
+import * as panels from './panels.js'
+
+const boot = byId('boot')
+const scene = byId('scene')
+const panel = byId('panel')
+const progress = boot.querySelector('progress')
+const manual = new URLSearchParams(location.search).has('test')
+let world
+progress.value = 0.24
+try {
+  world = makeWorld(scene, byId('marks'))
+} catch (error) {
+  boot.innerHTML =
+    '<p>3D graphics unavailable</p><button class="btn" style="max-width:230px">Try again</button>'
+  boot.querySelector('button').onclick = () => location.reload()
+  throw error
+}
+const { v } = world
+const c = blank()
+let { prefs, games } = read()
+let s = null,
+  dialog = '',
+  pending = null,
+  ready = null
+let previous = 0,
+  debt = 0,
+  seconds = 0,
+  noteTimer = 0,
+  tipUntil = 0
+let reduced = false,
+  frames = 0,
+  slowFrames = 0
+const blocked = () => !!dialog
+const cancel = bindInput({
+  v,
+  c,
+  cue,
+  game: () => s,
+  prefs: () => prefs,
+  blocked,
+  note,
+  pause: () => open('pause'),
+  inspect: (id) => open('banner', id),
+  cast: () => {
+    save()
+    prefs.tips.flood = true
+    put('settings', prefs)
+  },
+})
+function note(text) {
+  if (dialog) return
+  const el = byId('notice')
+  el.textContent = text
+  el.hidden = false
+  clearTimeout(noteTimer)
+  noteTimer = setTimeout(() => (el.hidden = true), 1550)
+}
+function save() {
+  if (!s || s.result) return
+  games[s.mode] = s
+  if (!put('game:' + s.mode, s))
+    note('Storage full · Save a copy in Settings')
+}
+function draw(dt = 1) {
+  world.draw(s, c, seconds, dt)
+  if (s) updateHud(s, c, v)
+}
+function resize() {
+  cancel()
+  world.size(reduced ? 'low' : prefs.quality)
+  draw()
+}
+function close() {
+  dialog = ''
+  panel.hidden = true
+  panel.innerHTML = ''
+  previous = 0
+}
+function open(name, id) {
+  cancel()
+  byId('notice').hidden = true
+  if (s) save()
+  dialog = name
+  switch (name) {
+    case 'pause':
+      panels.pausePanel(s, ready)
+      if (prefs.name && prefs.name !== 'Dara')
+        panel.querySelector('p').prepend(prefs.name + ' · ')
+      break
+    case 'settings':
+      panels.settingsPanel(prefs)
+      break
+    case 'help':
+      panels.helpPanel(s?.mode, prefs.left)
+      break
+    case 'banner':
+      panels.bannerPanel(s.banners.find((b) => b.id === id))
+      break
+    case 'map':
+      panels.mapPanel(s, v)
+      break
+    case 'finish':
+      panels.resultPanel(s)
+      break
+    case 'install':
+      panels.introPanel()
+      break
+    default:
+      panels.confirmPanel(name)
+  }
+}
+function showHome() {
+  const returning = !!s
+  save()
+  cancel()
+  close()
+  s = null
+  Object.assign(c, blank())
+  byId('notice').hidden = true
+  document.body.className = 'title'
+  byId('hud').hidden = true
+  byId('hud').innerHTML = ''
+  byId('home').hidden = false
+  home(games, ready)
+  v.reset()
+  resize()
+  if (
+    !manual &&
+    returning &&
+    /iPhone|iPad/.test(navigator.userAgent) &&
+    /Safari/.test(navigator.userAgent) &&
+    !navigator.standalone &&
+    !prefs.tips.install
+  ) {
+    prefs.tips.install = true
+    put('settings', prefs)
+    open('install')
+  }
+}
+function start(mode, fresh = false) {
+  cancel()
+  close()
+  document.body.className = 'play'
+  byId('home').hidden = true
+  byId('notice').hidden = true
+  s = !fresh && games[mode] ? games[mode] : createBattle(mode)
+  seconds = time(s)
+  debt = 0
+  Object.assign(c, blank())
+  if (!prefs.tips[mode]) {
+    c.tip =
+      mode === 'alone'
+        ? 'Drag on the ' +
+          (prefs.left ? 'right' : 'left') +
+          ' to move Dara.'
+        : MODES[mode].tip
+    tipUntil = time(s) + 4.5
+    prefs.tips[mode] = true
+    put('settings', prefs)
+  }
+  buildHud(mode, prefs)
+  v.reset()
+  resize()
+  save()
+}
+function back() {
+  if (dialog === 'restore') {
+    pending = null
+    open('settings')
+    return
+  }
+  if (['map', 'banner'].includes(dialog)) {
+    close()
+    return
+  }
+  if (s && dialog !== 'pause') open('pause')
+  else close()
+}
+function loadCopy() {
+  const data = pending
+  if (!data) return
+  pending = null
+  s = null
+  prefs = data.prefs
+  games = data.games
+  for (const id of Object.keys(MODES))
+    put('game:' + id, games[id] || null)
+  put('settings', prefs)
+  configureSound(prefs)
+  reduced = false
+  showHome()
+  note('Save copy loaded')
+}
+const actions = {
+  back,
+  home: showHome,
+  again: () => start(s.mode, true),
+  freeze: () => {
+    close()
+    c.frozen = true
+    draw()
+  },
+  resume: () => {
+    close()
+    cancel()
+    c.frozen = false
+    draw()
+  },
+  center: () => {
+    v.reset()
+    draw()
+  },
+  export: () => {
+    save()
+    exportCopy({ prefs, games })
+  },
+  choose: () => byId('file').click(),
+  import: loadCopy,
+  activate: () => {
+    save()
+    ready?.()
+  },
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('button')
+  if (!el || !el.isConnected || (dialog && !panel.contains(el))) return
+  const { mode, do: key } = el.dataset
+  if (!mode && !key) return
+  cue('pick')
+  if (mode) start(mode)
+  else if (actions[key]) actions[key]()
+  else open(key)
+})
+panel.addEventListener('input', (e) => {
+  const el = e.target
+  if (!el.name) return
+  prefs[el.name] =
+    el.type === 'checkbox'
+      ? el.checked
+      : el.type === 'range'
+        ? Number(el.value)
+        : el.value
+  if (el.type === 'range')
+    el.closest('label').querySelector('output').textContent =
+      el.value + '%'
+  configureSound(prefs)
+  put('settings', prefs)
+  if (s) buildHud(s.mode, prefs)
+  if (el.name === 'quality') {
+    reduced = false
+    resize()
+  }
+})
+panel.addEventListener('change', async (e) => {
+  const el = e.target
+  if (el.name === 'fx') cue('order')
+  if (el.id !== 'file' || !el.files[0]) return
+  try {
+    if (el.files[0].size > 1000000) throw Error()
+    pending = checkCopy(JSON.parse(await el.files[0].text()))
+    open('restore')
+  } catch {
+    el.value = ''
+    const footer = panel.querySelector('footer')
+    if (footer)
+      footer.textContent = 'This is not a Borrowed Thunder save.'
+  }
+})
+byId('panel').addEventListener('click', (e) => {
+  if (e.target.id === 'fullMap' && s.mode === 'above') {
+    const r = e.target.getBoundingClientRect()
+    v.x = (80 * (e.clientX - r.left)) / r.width
+    v.y = 112 * (1 - (e.clientY - r.top) / r.height)
+    close()
+    draw(0)
+  }
+})
+function tick() {
+  step(s, c.stick)
+  seconds = time(s)
+  if (time(s) >= tipUntil) c.tip = ''
+  if (!c.tip && !prefs.tips.hold && time(s) > 15 && time(s) < 17) {
+    c.tip = 'Keep 20 Walkers from reaching the road.'
+    tipUntil = time(s) + 4
+    prefs.tips.hold = true
+    put('settings', prefs)
+  }
+  if (s.hero.walk && s.tick % 7 === 0) cue('step')
+  for (const ev of s.events) {
+    if (ev.type !== 'shoot' || s.tick % 24 === 0) cue(ev.type)
+    if (ev.type === 'road') note(ev.n + ' Walkers reached the road')
+    c.fx.push({
+      ...ev,
+      age: 0,
+      life:
+        ev.type === 'shoot' ? 0.5 : ev.type === 'sweep' ? 0.78 : 0.31,
+    })
+  }
+  for (const f of c.fx) f.age += STEP
+  c.fx = c.fx.filter((f) => f.age < f.life)
+  if (s.result) {
+    delete games[s.mode]
+    put('game:' + s.mode, null)
+    cue(s.result === 'win' ? 'win' : 'road')
+    open('finish')
+  } else if (s.tick % 40 === 0) save()
+}
+function loop(now) {
+  requestAnimationFrame(loop)
+  if (document.hidden || dialog) {
+    previous = 0
+    return
+  }
+  const elapsed = previous ? (now - previous) / 1000 : 1 / 60
+  if (!s && elapsed < 1 / 27) return
+  previous = now
+  const dt = Math.min(0.25, elapsed)
+  if (!s) seconds += dt
+  else if (!c.frozen) {
+    debt += dt * (c.slow ? F.slow : 1)
+    while (debt >= STEP && !s.result) {
+      tick()
+      debt -= STEP
+    }
+    if (prefs.quality === 'auto' && !reduced) {
+      if (elapsed > 0.042) slowFrames++
+      if (++frames >= 85) {
+        if (slowFrames > 40) {
+          reduced = true
+          world.size('low')
+        }
+        frames = slowFrames = 0
+      }
+    }
+  }
+  draw(dt)
+}
+scene.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault()
+  save()
+  location.reload()
+})
+function sleep() {
+  cancel()
+  save()
+  if (s && !s.result && !dialog) open('pause')
+}
+function update(fn) {
+  ready = fn
+  if (!s) home(games, true)
+  else if (dialog === 'pause') panels.pausePanel(s, true)
+}
+configureSound(prefs)
+onPhone({ resize, sleep, update })
+progress.value = 0.64
+world.draw(createBattle('command'), c, 0)
+world.draw(null, c, 0)
+progress.value = 1
+showHome()
+boot.hidden = true
+if (!manual) {
+  requestAnimationFrame(loop)
+} else {
+  // Browser tests can drive the real rules and draw only chosen frames.
+  window.trial = {
+    state: () => s,
+    controls: c,
+    view: v,
+    stats: world.stats,
+    draw,
+    step(n, paint = true) {
+      for (
+        let i = 0;
+        i < n && s && !s.result && !c.frozen && !dialog;
+        i++
+      )
+        tick()
+      if (paint) draw()
+    },
+    sleep,
+  }
+}

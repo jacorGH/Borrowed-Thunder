@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0.3" y2="1">
+   <stop stop-color="#324362"/><stop offset="1" stop-color="#05111d"/>
+  </linearGradient>
+  <linearGradient id="bolt" x1=".5" y1="0" x2=".5" y2="1">
+   <stop stop-color="#fff3c1"/><stop offset=".65" stop-color="#ffbd50"/><stop offset="1" stop-color="#e76d27"/>
+  </linearGradient>
+ </defs>
+ <rect width="512" height="512" fill="url(#sky)"/>
+ <path d="M0 385 79 302 199 380 352 323 512 396V512H0Z" fill="#0e3242"/>
+ <path d="M0 444Q134 347 252 426Q404 520 512 392V512H0Z" fill="#126275"/>
+ <path d="M0 472Q131 393 252 453Q404 548 512 410" fill="none" stroke="#40bcba" stroke-width="22"/>
+ <path d="M207 117 68 256l92 92m170-231 115 139-137 144" stroke="#edad51" stroke-width="12" fill="none"/>
+ <path d="M275 68 133 271h97l-56 175 195-243H268l98-135Z" fill="#864224" transform="translate(0 10)"/>
+ <path d="M275 68 133 271h97l-56 175 195-243H268l98-135Z" fill="url(#bolt)"/>
+ <path d="M285 76 147 264h55L319 76Z" fill="#ffebb2"/>
+</svg>

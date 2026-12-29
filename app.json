@@ -1,0 +1,12 @@
+{
+  "name": "Borrowed Thunder",
+  "id": "com.jacobcooper.borrowedthunder",
+  "appId": "com.jacobcooper.borrowedthunder",
+  "appName": "Borrowed Thunder",
+  "version": "0.1.0",
+  "build": 1,
+  "webDir": "web",
+  "orientation": "any",
+  "publisher": "JustForFunGames",
+  "contact": "jacoblc22@gmail.com"
+}
