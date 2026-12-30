@@ -1,3 +1,5 @@
+import { portrait } from '../road/pixels.js'
+import { house } from '../road/scenery.js'
 import { elevation } from '../../data/crossing.js'
 import * as T from '../../vendor/three.module.min.js'
 import { BANNERS } from '../../data/field.js'
@@ -252,7 +254,19 @@ export function figures(scene, lamps) {
   const glow = batch(scene, radial(false), 40, true, true)
   const hero = batch(scene, dara(), 1)
   const banner = batch(scene, flag(), 4)
+  const coverSprite = (image) => {
+    const map = new T.CanvasTexture(image)
+    map.colorSpace = T.SRGBColorSpace
+    map.magFilter = T.NearestFilter
+    return batch(scene, map, 1)
+  }
+  const pair = coverSprite(portrait('hero', 0, true))
+  const bucket = coverSprite(portrait('mule', 0))
+  const mill = coverSprite(house())
   const batches = [
+    pair,
+    bucket,
+    mill,
     ...types,
     ...Object.values(special),
     walkers,
@@ -302,17 +316,26 @@ export function figures(scene, lamps) {
         instance(glow, l.x, l.y - 0.18, l.z, a, a, cam)
       }
     if (title) {
-      for (let i = -1; i <= 1; i++)
-        ranks(
-          walkers,
-          { hp: 1600, x: 40 + i * 5.8, y: 70 + Math.abs(i) * 2 },
-          cam,
-          t,
-          0.96
-        )
-      instance(shade, 40.55, 48.85, 1, 3.5, 1.8)
-      instance(hero, 40.55, 48.95, 2.31, 2.84, 2.84, cam)
-      instance(banner, 38.55, 49.55, 2.73, 3.6, 3.6, cam)
+      instance(mill, 40.25, 72, 4.4, 9.75, 9.03, cam)
+      instance(shade, 40.04, 48.86, 1, 5.4, 1.8)
+      instance(
+        bucket,
+        38.55,
+        49.46,
+        2.07 + Math.sin(t * 2) * 0.022,
+        3.05,
+        2.44,
+        cam
+      )
+      instance(
+        pair,
+        40.75,
+        48.96,
+        2.58 + Math.sin(t * 2.8) * 0.027,
+        2.47,
+        3.24,
+        cam
+      )
       instance(banner, 26.8, 73, 10.8, 5.6, 5.6, cam)
       instance(banner, 55, 73, 13.8, 5.6, 5.6, cam)
     } else {

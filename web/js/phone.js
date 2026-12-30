@@ -1,9 +1,11 @@
+import { validRoad } from './road/story.js'
 import { FORD, MARCH, IDS, TYPES } from '../data/crossing.js'
 import { guide } from './rules/neighbors.js'
 import { MODES, VERSION } from '../data/field.js'
 import { unlock, quiet } from './audio.js'
 const prefix = 'borrowed-thunder:'
 export const defaults = {
+  difficulty: 'normal',
   name: 'Dara',
   size: 100,
   opacity: 95,
@@ -31,6 +33,7 @@ export function put(key, data) {
   }
 }
 function valid(s, id) {
+  if (id === 'road') return !!validRoad(s)
   const finite = (a) => Number.isFinite(a) && Math.abs(a) < 1e5
   const body = (a) =>
     a &&
@@ -108,6 +111,8 @@ export function read() {
   return normalize({ prefs, games })
 }
 function normalize(data) {
+  if (!['gentle', 'normal', 'fierce'].includes(data.prefs.difficulty))
+    data.prefs.difficulty = 'normal'
   const s = data.games.crossing
   data.prefs.book = guide(data.prefs.book || s?.book)
   if (s) s.book = guide(data.prefs.book)

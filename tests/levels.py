@@ -11,7 +11,7 @@ with sync_playwright() as p:
     )
     page.goto(URL + "sound-test")
     result = page.evaluate("""async () => {
-      const codes='pick order plant hit ouch shoot flood sweep swing win road step bond refill stone river wind burst warning crash brace flank wagon'.split(' ')
+      const codes='pick order plant hit ouch shoot flood sweep swing win road step bond refill stone river wind burst warning crash brace flank wagon bell'.split(' ')
       const ac=new OfflineAudioContext(1, 2*codes.length*24000,24000)
       let time=0
       window.AudioContext=function(){

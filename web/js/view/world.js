@@ -1,3 +1,5 @@
+import { valleyRoad } from '../road/terrain.js'
+import { height as roadHeight } from '../road/land.js'
 import { valley, loadGround } from './valley.js'
 import { elevation } from '../../data/crossing.js'
 import * as T from '../../vendor/three.module.min.js'
@@ -27,7 +29,9 @@ export async function makeWorld(canvas, overlay) {
     classic: terrain.lamps,
   })
   const ctx = overlay.getContext('2d')
+  const trail = await valleyRoad(gl, ctx)
   const v = {
+    elevation,
     x: 40,
     y: 53,
     w: 0,
@@ -43,7 +47,7 @@ export async function makeWorld(canvas, overlay) {
         y:
           this.h / 2 -
           (a.y - this.y) * this.py -
-          (this.lift ? this.lift * elevation(a.x, a.y) : 0),
+          (this.lift ? this.lift * this.elevation(a.x, a.y) : 0),
       }
     },
     ground(x, y) {
@@ -52,7 +56,8 @@ export async function makeWorld(canvas, overlay) {
       let north = flat
       if (this.lift)
         for (let i = 0; i < 5; i++)
-          north = flat - (this.lift * elevation(u, north)) / this.py
+          north =
+            flat - (this.lift * this.elevation(u, north)) / this.py
       return { x: u, y: north }
     },
     pan(x, y) {
@@ -138,6 +143,8 @@ export async function makeWorld(canvas, overlay) {
     cam.updateProjectionMatrix()
   }
   function draw(s, controls, seconds, delta = 1) {
+    v.elevation = s?.mode === 'road' ? roadHeight : elevation
+    if (s?.mode === 'road') return trail(s, controls, v, seconds, delta)
     const title = !s
     const { w, h } = v
     if (!w || !h) return

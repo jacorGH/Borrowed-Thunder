@@ -1,8 +1,32 @@
-# Borrowed Thunder · Hold the Ford
+# Borrowed Thunder · The Mill Road
 
-The Split Ford · v0.2.0 · JustForFunGames
+v0.3.0 · JustForFunGames
 
-## Play
+## Start an adventure
+
+1. Choose **The Mill Road**. Walk up to Bucket and tap **Unsnare**.
+2. Drag on the stick side to walk, or tap a destination. Tap a diamond
+   to approach a person or object. Your objective and round map open
+   the journal. Choose a landmark there to walk toward it.
+3. Try the hill to the west or follow the sound of water east. You
+   can walk both trails. At close range, the crook button changes
+   to the action you can perform. Watch the ground when an enemy
+   winds up. Tap **Roll**, then **Counter**. Three quick strikes
+   also give you a heavy sweep.
+4. Find a way over the river, talk to Hesper and lead the rescue.
+   Stop at the broken bridge to replenish loans. At camp, Rest
+   brings the crew back too. The pause menu offers three difficulty
+   settings under **Settings**.
+5. When you have a crew, tap **Order** to slow time. Tap a location
+   to hold it, a guard to focus fire or Dara to regroup. The Reader
+   echoes the first nearby elemental power. Dodge the red circle.
+   Use your crook to pull out the last page, then unlock the mill.
+
+The valley has three endings. Friends you meet join the field guide.
+A new story lets you make different promises. Unfinished stories have
+a separate Continue button. Closing the game saves the current walk.
+
+## Earlier battles
 
 1. Open **The Split Ford**. Take as long as you want to scout.
    Tap Stone on the gold ridge, then River at the west spring.
@@ -32,7 +56,7 @@ contents at the repository root, including the web folder and
 dotfiles. Textastic can preview `web/index.html` over HTTP.
 
 Open the Pages link online. If an older build is installed, tap
-**Update ready** and confirm. Check for v0.2.0 on the title screen.
+**Update ready** and confirm. Check for v0.3.0 on the title screen.
 In Safari, tap Share, then Add to Home Screen. Open the icon online
 once so it can cache the game. Safari and Home Screen can keep
 separate saves. Use **Save a copy** and **Load a copy** in Settings

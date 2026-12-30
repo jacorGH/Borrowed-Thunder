@@ -6,6 +6,7 @@ let audio,
 let buzz = true,
   level = 0.64
 const specs = {
+  bell: [1080, 815, 0.93, 0.19, 'sine', 0.025],
   bond: [305, 1210, 0.63, 0.21, 'sine', 0.04],
   refill: [350, 690, 0.45, 0.21, 'sine', 0.05],
   stone: [176, 45, 0.51, 0.28, 'triangle', 0.19],
@@ -81,7 +82,16 @@ export function cue(name) {
     if (
       buzz &&
       navigator.vibrate &&
-      ['flood', 'burst', 'bond', 'order', 'ouch', 'win'].includes(name)
+      [
+        'flood',
+        'burst',
+        'bond',
+        'order',
+        'ouch',
+        'win',
+        'hit',
+        'bell',
+      ].includes(name)
     ) {
       navigator.vibrate(name === 'flood' ? 35 : 15)
     }

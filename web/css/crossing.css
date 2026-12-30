@@ -103,13 +103,13 @@
   gap: 10px;
   margin-bottom: 5px;
 }
-#home [data-mode='crossing'] {
+#home [data-mode='road'] {
   background: linear-gradient(105deg, #fff7cd, #cb8431);
 }
-#home [data-mode='crossing']:before {
+#home [data-mode='road']:before {
   background: linear-gradient(105deg, #604025, #392e28 75%, #352d2b);
 }
-#home [data-mode='crossing'] small {
+#home [data-mode='road'] small {
   color: #ffdd9f;
 }
 @media (orientation: landscape) {

@@ -132,7 +132,7 @@ export function confirmPanel(kind) {
     ],
     restore: [
       'Load this copy?',
-      'This replaces all trial saves, your discoveries and your settings on this device.',
+      'This replaces the adventure, all trial saves, your discoveries and your settings on this device.',
       'import',
       'Load this copy',
     ],
@@ -150,7 +150,7 @@ export function confirmPanel(kind) {
 }
 export function introPanel() {
   sheet(
-    'Keep the ford handy',
+    'Keep the game handy',
     '<p>In Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Open the new icon to play offline.</p><p>Home Screen saves are separate and can be safer. Use Save a copy in Settings to move progress.</p>',
     [button('back', 'Got it', 'gold')]
   )
@@ -191,7 +191,10 @@ export function helpPanel(mode, left) {
   if (!mode || mode === 'crossing') {
     sheet(
       'How to Play',
-      '<h3>The Split Ford</h3>' +
+      (mode
+        ? ''
+        : '<h3>The Mill Road</h3><p>Drag to walk or tap a place on the map. Step close to use your crook. Strike three times for a sweep, or roll through a red warning to counter. Look for spirits on both trails. Open How to Play on the road for commands.</p>') +
+        '<h3>The Split Ford</h3>' +
         coaching(hand, rows.command) +
         (mode
           ? ''
@@ -242,6 +245,7 @@ export function settingsPanel(p) {
     'Settings',
     '<label class="setting">Player name<input name="name" maxlength="18" type="text" autocomplete="off"></label>' +
       slider('fx', 'Effects', 0, 100) +
+      '<label class="setting">Adventure<select name="difficulty"><option value="gentle">Gentle</option><option value="normal">Normal</option><option value="fierce">Fierce</option></select></label>' +
       check('buzz', 'Vibration') +
       check('left', 'Left-handed') +
       slider('size', 'Size', 90, 120) +
@@ -258,4 +262,5 @@ export function settingsPanel(p) {
   )
   document.querySelector('input[name=name]').value = p.name
   document.querySelector('select[name=quality]').value = p.quality
+  document.querySelector('select[name=difficulty]').value = p.difficulty
 }

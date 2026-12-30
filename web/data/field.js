@@ -1,5 +1,5 @@
 // Metres, seconds, and health. North is +y. Never rename a save id.
-export const VERSION = '0.2.0'
+export const VERSION = '0.3.0'
 export const STEP = 1 / 20
 export const FIELD = {
   width: 80,
@@ -91,6 +91,11 @@ export const BANNERS = [
   },
 ]
 export const MODES = {
+  road: {
+    name: 'The Mill Road',
+    icon: 'crook',
+    desc: 'Adventure · Find the missing mill hands',
+  },
   crossing: {
     name: 'The Split Ford',
     icon: 'command',

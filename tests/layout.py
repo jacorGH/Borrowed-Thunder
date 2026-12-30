@@ -39,8 +39,8 @@ with sync_playwright() as p:
             content=f":root{{--top:{top}px;--bot:{bot}px;--l:{edge}px;--r:{edge}px}}"
         )
         states.append((w, "home", page.evaluate(inspect)))
-        for mode in ("crossing", "command", "above", "alone"):
-            if mode != "crossing":
+        for mode in ("road", "crossing", "command", "above", "alone"):
+            if mode not in ("crossing", "road"):
                 page.tap("[data-do=trials]")
             page.tap("[data-mode=" + mode + "]")
             if mode == "crossing":
@@ -51,6 +51,6 @@ with sync_playwright() as p:
             page.tap("[data-do=pause]")
             page.tap("[data-do=leave]")
             page.tap("[data-do=home]")
-        print(states[-5:], flush=True)
+        print(states[-6:], flush=True)
     assert not any(errors for _, _, errors in states)
     browser.close()

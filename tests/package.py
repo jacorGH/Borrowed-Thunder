@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(dir=root.parent) as work:
         } <= set(files)
         assert archive.testzip() is None
         archive.extractall(work)
-    for suite in ["rules", "crossing", "cache"]:
+    for suite in ["rules", "crossing", "road", "cache"]:
         subprocess.run(
             ["node", "tests/" + suite + ".mjs"],
             cwd=Path(work) / name,

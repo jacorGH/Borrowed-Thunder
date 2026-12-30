@@ -1,3 +1,14 @@
+import {
+  adventure,
+  walk,
+  decide,
+  retry,
+  changeLevel,
+  travel,
+} from './road/story.js'
+import { point } from './road/land.js'
+import { buildRoad, updateRoad, roadPanel } from './road/interface.js'
+import { roadInput } from './road/input.js'
 import { crossing, playCrossing, begin } from './rules/crossing.js'
 import { call, equip, guide } from './rules/neighbors.js'
 import { FRIENDS, direction, FORD } from '../data/crossing.js'
@@ -43,7 +54,7 @@ let reduced = false,
   frames = 0,
   slowFrames = 0
 const blocked = () => !!dialog
-const cancel = bindInput({
+const cancelBattle = bindInput({
   v,
   c,
   cue,
@@ -99,6 +110,28 @@ const cancel = bindInput({
     put('settings', prefs)
   },
 })
+const cancelRoad = roadInput({
+  game: () => s,
+  c,
+  v,
+  prefs: () => prefs,
+  blocked,
+  cue,
+  redraw() {
+    roadFeedback()
+    draw(0)
+    save()
+  },
+  pause: () => open('pause'),
+})
+function cancel() {
+  cancelRoad()
+  cancelBattle()
+}
+function build(mode) {
+  if (mode === 'road') buildRoad(prefs)
+  else buildHud(mode, prefs)
+}
 function note(text) {
   if (dialog) return
   const el = byId('notice')
@@ -115,7 +148,8 @@ function save() {
 }
 function draw(dt = 1) {
   world.draw(s, c, seconds, dt)
-  if (s) updateHud(s, c, v)
+  if (s?.mode === 'road') updateRoad(s, c)
+  else if (s) updateHud(s, c, v)
 }
 function resize() {
   cancel()
@@ -133,6 +167,22 @@ function open(name, id) {
   byId('notice').hidden = true
   if (s) save()
   dialog = name
+  if (
+    s?.mode === 'road' &&
+    [
+      'pause',
+      'down',
+      'talk',
+      'leave',
+      'restart',
+      'finish',
+      'help',
+      'map',
+    ].includes(name)
+  ) {
+    roadPanel(name, s, prefs, ready)
+    return
+  }
   switch (name) {
     case 'guide':
       journal(
@@ -182,21 +232,22 @@ function showHome() {
   Object.assign(c, blank())
   byId('notice').hidden = true
   document.body.className = 'title'
+  byId('hud').className = ''
   byId('hud').hidden = true
   byId('hud').innerHTML = ''
   byId('home').hidden = false
-  home(games, ready, prefs.book)
+  home(games, ready, prefs.book, prefs.endings)
   v.reset()
   resize()
   if (
     !returning &&
     !manual &&
-    !prefs.tips.fordNews &&
-    Object.keys(games).some((k) => k !== 'crossing')
+    !prefs.tips.roadNews &&
+    Object.keys(games).some((k) => k !== 'road')
   ) {
-    prefs.tips.fordNews = true
+    prefs.tips.roadNews = true
     put('settings', prefs)
-    note('New · The Split Ford. Saves in Original trials.')
+    note('New · The Mill Road. All ford saves kept.')
   }
   if (
     !manual &&
@@ -220,13 +271,16 @@ function start(mode, fresh = false) {
   s =
     !fresh && games[mode]
       ? games[mode]
-      : mode === 'crossing'
-        ? crossing(prefs.book)
-        : createBattle(mode)
+      : mode === 'road'
+        ? adventure(prefs.difficulty)
+        : mode === 'crossing'
+          ? crossing(prefs.book)
+          : createBattle(mode)
   seconds = time(s) + (s.scoutTick || 0) * STEP
   debt = 0
   Object.assign(c, blank())
-  if (mode !== 'crossing' && !prefs.tips[mode]) {
+  if (mode === 'road') changeLevel(s, prefs.difficulty)
+  if (mode !== 'road' && mode !== 'crossing' && !prefs.tips[mode]) {
     c.tip =
       mode === 'alone'
         ? 'Drag on the ' +
@@ -237,13 +291,21 @@ function start(mode, fresh = false) {
     prefs.tips[mode] = true
     put('settings', prefs)
   }
-  buildHud(mode, prefs)
+  build(mode)
   v.reset()
   resize()
   save()
+  if (s.mode === 'road') {
+    if (s.lost) open('down')
+    else if (s.talk) open('talk')
+  }
 }
 let returnPause = false
 function back() {
+  if (s?.lost && dialog === 'settings') {
+    open('down')
+    return
+  }
   if (dialog === 'guide' && s && !returnPause) {
     close()
     draw()
@@ -286,6 +348,32 @@ function keepBook(book) {
   }
 }
 const actions = {
+  toRoad: () => {
+    close()
+    draw()
+  },
+  seek: (el) => {
+    close()
+    const id = el.dataset.place
+    travel(s, point(id), id)
+    roadFeedback()
+    save()
+    draw(0)
+  },
+  answer: (el) => {
+    close()
+    decide(s, el.dataset.answer)
+    roadFeedback()
+    save()
+    draw(0)
+  },
+  retry: () => {
+    retry(s)
+    close()
+    save()
+    draw()
+  },
+
   guide: () => {
     returnPause = dialog === 'pause'
     open('guide')
@@ -296,7 +384,7 @@ const actions = {
     const top = panel.querySelector('.scroll').scrollTop
     equip(prefs.book, el.dataset.spirit)
     keepBook(prefs.book)
-    if (!s) home(games, ready, prefs.book)
+    if (!s) home(games, ready, prefs.book, prefs.endings)
     open('guide')
     panel.querySelector('.scroll').scrollTop = top
   },
@@ -362,7 +450,11 @@ panel.addEventListener('input', (e) => {
   configureSound(prefs)
   put('settings', prefs)
   if (s) {
-    buildHud(s.mode, prefs)
+    if (s.mode === 'road' && el.name === 'difficulty') {
+      changeLevel(s, prefs.difficulty)
+      save()
+    }
+    build(s.mode)
     draw()
   }
   if (el.name === 'quality') {
@@ -434,7 +526,47 @@ function feedback(ev) {
             : 0.31,
   })
 }
+function roadFeedback() {
+  for (const e of s.events) {
+    if (e.type === 'bond' && e.id && !prefs.book.met.includes(e.id)) {
+      prefs.book.met.push(e.id)
+      if (!games.crossing && prefs.book.slots.length < 2)
+        prefs.book.slots.push(e.id)
+      keepBook(prefs.book)
+    }
+    if (e.text) note(e.text)
+    cue(e.type)
+    c.fx.push({
+      ...e,
+      age: 0,
+      life: e.reach ? 0.55 : e.type === 'swing' ? 0.23 : 0.35,
+    })
+  }
+  s.events = []
+  if (s.result) {
+    delete games.road
+    put('game:road', null)
+    const endings =
+      (typeof prefs.endings === 'object' && prefs.endings) || {}
+    endings[s.pledge] = true
+    prefs.endings = endings
+    put('settings', prefs)
+    cue('win')
+    open('finish')
+  } else if (s.talk) open('talk')
+  else if (s.lost) open('down')
+}
 function tick() {
+  if (s.mode === 'road') {
+    walk(s, c.stick)
+    seconds = time(s)
+    if (s.hero.walk && s.tick % 7 === 0) cue('step')
+    for (const f of c.fx) f.age += STEP
+    c.fx = c.fx.filter((f) => f.age < f.life)
+    roadFeedback()
+    if (s.tick % 30 === 0) save()
+    return
+  }
   const split = s.mode === 'crossing'
   if (split) playCrossing(s, c.stick)
   else step(s, c.stick)
@@ -476,8 +608,21 @@ function loop(now) {
   const dt = Math.min(0.25, elapsed)
   if (!s) seconds += dt
   else if (!c.frozen) {
-    debt += dt * (c.slow ? F.slow : 1)
-    while (debt >= STEP && !s.result) {
+    debt +=
+      dt *
+      (c.slow
+        ? F.slow
+        : s.mode === 'road' &&
+            c.fx.some(
+              (e) =>
+                e.age < 0.05 &&
+                (e.strong ||
+                  e.type === 'burst' ||
+                  (e.type === 'crash' && !e.hostile))
+            )
+          ? 0.42
+          : 1)
+    while (debt >= STEP && !s.result && !dialog) {
       tick()
       debt -= STEP
     }
@@ -506,14 +651,16 @@ function sleep() {
 }
 function update(fn) {
   ready = fn
-  if (!s) home(games, true, prefs.book)
-  else if (dialog === 'pause') panels.pausePanel(s, true)
+  if (!s) home(games, true, prefs.book, prefs.endings)
+  else if (dialog === 'pause') open('pause')
 }
 configureSound(prefs)
 onPhone({ resize, sleep, update })
 progress.value = 0.64
 world.draw(createBattle('command'), c, 0)
 world.draw(crossing(), c, 0)
+world.draw(adventure(), c, 0)
+v.reset()
 world.draw(null, c, 0)
 progress.value = 1
 showHome()

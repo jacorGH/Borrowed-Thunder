@@ -107,7 +107,14 @@ export function bindInput(api) {
   }
   function start(e) {
     const s = api.game()
-    if (!s || s.result || api.blocked() || e.button > 0) return
+    if (
+      !s ||
+      s.mode === 'road' ||
+      s.result ||
+      api.blocked() ||
+      e.button > 0
+    )
+      return
     if (e.target.closest('[data-do],#panel')) return
     const p = point(e),
       above = s.mode === 'above',
@@ -232,7 +239,7 @@ export function bindInput(api) {
   }
   function move(e) {
     const s = api.game()
-    if (!s || s.result || api.blocked()) return
+    if (!s || s.mode === 'road' || s.result || api.blocked()) return
     const p = point(e),
       a = c.joystick
     if (a && a.pid === e.pointerId) {
@@ -332,7 +339,13 @@ export function bindInput(api) {
   window.addEventListener('pointerup', end)
   window.addEventListener('pointercancel', cancel)
   window.addEventListener('keydown', (e) => {
-    if (!api.game() || api.blocked() || e.repeat) return
+    if (
+      !api.game() ||
+      api.game().mode === 'road' ||
+      api.blocked() ||
+      e.repeat
+    )
+      return
     if (e.key === 'Escape') {
       if (c.selected) clear()
       else api.pause()

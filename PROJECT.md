@@ -3,17 +3,17 @@
 ## This project
 
 - **Repository** — borrowed-thunder. Jacob Cooper, JustForFunGames.
-- **Build** — 0.2.0, The Split Ford playtest. Solo. No multiplayer.
+- **Build** — 0.3.0, The Mill Road. Solo adventure.
 - **App ID** — com.jacobcooper.borrowedthunder.
 - **Premise** — Dara is a mule driver who borrows power from
   spirits and leads soldiers against an enemy that copies what it sees.
 - **Archive** — Always `borrowed-thunder.zip` for GitMobile. Keep
   one `borrowed-thunder/` folder. Put the version inside the app.
-- **Scope** — Solo test on the way to a Hold the Ford vertical slice.
+- **Scope** — One complete rescue with three endings and four earlier tests.
 - **Look** — A first HD-2D pass. Pixel figures in a lit 3D valley.
-- **Feel** — Direct movement, orders on a wheel, slow aiming, ground
-  advantage, timed counterattacks and discoverable elemental allies.
-  The reference targets are in tests/crossing-targets.md and
+- **Feel** — Exploration first, manual strikes and rolls, then one
+  company under your command. The older ford has a wheel.
+  See tests/road-targets.md, tests/crossing-targets.md and
   tests/targets.md. Assets and characters are original.
 - **Device** — Portrait iPhone, also playable sideways. GitHub Pages
   at the repository root. The store starter folder structure is here.
@@ -25,7 +25,88 @@ title and folder for this private test. Revisit the public name and
 check store listings and trademarks before release. No clearance
 or store submission has been made.
 
-## Purpose of this playtest
+## Current playtest • The Mill Road
+
+Jacob chose adventure first, with direct action and growing command
+responsibilities. Keep the link to elemental fantasy loose. Make new
+characters and places for this world. The old defense had an opening
+that let a robot stop giving orders after 23.7 seconds. A longer
+timer would have made the wait worse.
+
+- Start as Dara with a crook. Unsnare Bucket. Choose either route
+  or follow both. There is no clock. Walking, a manual three-hit
+  attack, timed rolls and directional counters come first. The hero
+  runs at 5.3 m/s. The rules simulate 20 ticks per second. An ordinary
+  swing recovers in 7 ticks. The dodge lasts 6 ticks at 12.2 m/s.
+  A roll in the last 9 ticks of a nearby windup enables a counter.
+- Old Shoulder wants peace from the goats. Ring the bell and talk
+  to the hill. The other path has a keeper. Beat it to unchain Linn.
+  Each friendship is recorded immediately in the field guide. The
+  story has its own loans, even for players who met these spirits in
+  earlier trials. A running ford keeps its two selected powers.
+- Choose a crossing. Return to the bridge for three uses per loan.
+  Stone roots guards and River heals and pushes. Together they make
+  a dam burst. On the west bank, inspect the flooded cellar, cast
+  Stone there and use River before the plug wears off. Search the
+  drained cellar for the drawing. The drawing lets the player ask
+  both groups for help. Both ordinary routes also have an ending.
+- At the fire, keeping the dam brings two archers. Opening it brings
+  two guards and stronger healing from River. The floating wheel
+  unlocks four companions. Rest revives them. Order slows time to
+  20%. Place a flag for the company, mark a target, or call them
+  back. The ridge adds six metres of bow range and one damage.
+- A local Reader echoes the first nearby cast. A third swing can
+  interrupt the echo. Only the crook can take its last page.
+  After defeat, retry keeps defeated enemies down and restores
+  health and loans. The last action is opening the gate. Endings
+  stay in settings. The earlier trials keep their own saves.
+- This test compresses the first valley into one short chapter. The
+  bigger campaign, lesson memory between waves, great loans and
+  their returns, a persistent Word system and the score remain open.
+  Sound effects only. Brush, fences and scenery fade for visibility
+  and allow passage. The water limits your route. The company shares
+  one destination during the rescue.
+
+### Adventure files
+
+The first nine files below live in web/js/road.
+
+| File | What to edit |
+| --- | --- |
+| land.js | Locations, trails, ground heights, walk limits and the route over the water |
+| story.js | Saved journey, dialogue, decisions, tasks, navigation and return after a fall |
+| combat.js | Movement, crook, recovery windows, attacks, echoes, spells and command |
+| input.js | Two pointers, ground taps, map targets and keyboard shortcuts |
+| interface.js | Goals, help, plates, journal map, prompts, conversation and endings |
+| pixels.js | Original pixel figures, poses, generator and saved sprite surfaces |
+| scenery.js | Trees, village props, mill facade and placement |
+| terrain.js | Three.js ground geometry, camera and screen projection |
+| paint.js | Depth-sorted actors, effects, water, waypoints, warnings and lighting |
+| web/css/road.css | Thumb regions, opacity, mirroring, menu emphasis and short-screen rules |
+| tests/road-ground.mjs | Generate web/assets/road.png from the path and height functions |
+| tests/road.mjs | Three journeys, loss, counter window, puzzle, save and echo cases |
+| tests/road.py | Browser play, mirror layout, touch, save and ending |
+| tests/live_road.py | Two simultaneous touches under the live clock |
+| tests/road_record.py | One minute with audio for review |
+
+### Add a discovery or side path
+
+1. Add the site and its path in land.js. Place a prop in scenery.js.
+   Use a stable short id. Bake changed terrain with
+   `node tests/road-ground.mjs` from the repository root.
+2. In story.js, add a save default, a condition in points, the nearby
+   action in task, the consequence in use and the reply in story.
+   Update decide for choices. Allow new optional data to be absent
+   in old saves. Keep the keys for all five modes.
+3. In interface.js, check the map, objective, hint and help.
+   In paint.js, check the distance from a label to the hero.
+   If borrowing changes, mirror new effects in combat.js and test
+   travel, success, failure and retry in tests/road.mjs.
+4. Refresh the cache, run the suite and inspect both layouts. A site
+   tap should stop within reach and leave room to see the character.
+   Never let old battle handlers process the same tap.
+
+## Earlier playtest • The Split Ford
 
 Jacob prefers moving as Dara while commanding the army. In v0.1.0
 the army could stand still while Dara solved the fight with seven
@@ -34,8 +115,8 @@ return trips give movement and orders an ongoing purpose.
 
 **The Split Ford** is a short, separate battle. It borrows a few
 later mechanics to test that question early. The nine-minute defense,
-campaign, Readers and full duel table remain open. Stop here for
-phone feedback. Preserve all three earlier trials and their save keys.
+campaign, Readers and full duel table remain open. Preserve all three earlier
+trials and their save keys.
 
 - A player may scout without a timer, position each banner and make
   friends by walking into a glowing circle. A tap walks to a spirit.
@@ -117,8 +198,8 @@ formation orders. Each trial keeps its own unfinished fight.
 
 ## Where to work
 
-The paths below are relative to the repository root. The new
-encounter layers these files on top of the original game.
+The paths below are relative to the repository root. These files
+add The Split Ford to the original trials.
 
 | Path | Role |
 | --- | --- |
@@ -235,21 +316,20 @@ recipes and unresolved questions are in tests/REVIEW.md.
 A physical iPhone, its speakers, haptics, Safari and Home Screen,
 Textastic and a live Pages deployment still need device checks.
 
-## Next decision and path to the full game
+## Path from the opening to a full game
 
-1. Gather phone feedback on the two routes, aiming, spirit pair
-   choices, ridge and return trips. Keep move-and-command as the
-   lead mode. Refine it before extending the battle.
-2. Implement the nine-minute defense, Heart, side attacks, return
-   to camp, refills and three waves. Validate the duel table in
-   the design before using the full robot win-rate targets.
-3. Add Readers and lessons. Test deliberate misdirection in the
-   Teaching Ground. Resolve any fun or readability issues here first.
-4. Reconcile experimental Stone, River and Wind with the story's
-   borrowing, returns and promises. Add the road, mill, cellar
-   and notebook under web/js/valley.
-5. Connect promises, camp, reckoning and endings. Complete the
-   slice with final art, music, difficulty, tips, saves and Today's Ford.
-6. Expand Act 1 to four chapters, check the name, test the native
-   wrappers and validate store text. Continue to Acts 2–5 and
-   the Long Watch once the first act works on the target phone.
+1. Play the trail on a real phone. Watch for the first voluntary
+   detour, whether the player notices a counter and whether the
+   arrival of a crew improves the experience. Keep the valley open
+   and the ford trials available during that decision.
+2. Extend the road with one more area where a borrowed ability works
+   in exploration and combat. Carry the promise into the next scene.
+   Give companions names and a reason to stay or go.
+3. Let the Reader carry a witnessed action into the next encounter.
+   Show its lesson clearly and test whether players deliberately
+   mislead it. Add separate banner orders as the company grows.
+4. Expand to the chapter defense if that progression is fun. Tune
+   morale, promises and returns, record the score and finish the art.
+5. Build the first act around the choices that survived phone tests.
+   Revisit the name, native wrappers, accessibility and store copy
+   before release. Test on device before expanding to later acts.

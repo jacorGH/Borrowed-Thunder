@@ -1,0 +1,292 @@
+/* Adventure controls, including both thumb layouts. */
+#rTop {
+  position: absolute;
+  top: calc(var(--top) + 10px);
+  left: calc(var(--l) + 10px);
+  right: calc(var(--r) + 10px);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#quest {
+  display: grid;
+  justify-items: start;
+  justify-content: start;
+  padding: 6px 12px 8px;
+  margin-right: auto;
+  min-width: 145px;
+  line-height: 1.08;
+  min-height: 56px;
+  text-align: left;
+}
+#rLife {
+  color: #ff9956;
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+#quest strong {
+  font-size: 17px;
+}
+#rMap {
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  border: 2px solid #efbb6a;
+  overflow: hidden;
+  padding: 0;
+  box-shadow: 0 0 0 2px #18202b;
+}
+#rMap canvas {
+  width: 100%;
+  height: 100%;
+}
+#rTip {
+  position: absolute;
+  top: calc(var(--top) + 77px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 91%;
+  text-align: center;
+  color: #ffedbc;
+  background: #101c28e8;
+  padding: 6px 12px;
+  border-radius: 5px;
+  font-size: 16px;
+  border-bottom: 1px solid #deb063;
+}
+.play:has(.trail) #notice {
+  top: calc(var(--top) + 76px);
+  background: #152536;
+  min-height: 36px;
+  box-shadow: 0 0 18px #09142399;
+}
+.play:has(#notice:not([hidden])) #rTip {
+  visibility: hidden;
+}
+#rPad,
+#rKeys {
+  position: absolute;
+  bottom: calc(var(--bot) + 22px);
+  opacity: var(--alpha);
+}
+#rPad {
+  width: calc(96px * var(--size));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #11253a61;
+  box-shadow:
+    inset 0 0 0 6px #11233361,
+    0 2px 9px #1115;
+  left: calc(25px + var(--l));
+  border: 1px solid #ffe5ac96;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+}
+#rPad i {
+  display: block;
+  border-radius: 50%;
+  width: 44%;
+  height: 44%;
+  background: linear-gradient(140deg, #ffe5b993, #8d724d83);
+  border: 1px solid #ffedc899;
+  box-shadow: 0 2px 4px #0a162966;
+}
+#rKeys {
+  --rkey: max(46px, min(calc(58px * var(--size)), 16vw));
+  width: calc(var(--rkey) * 3.15);
+  right: calc(16px + var(--r));
+  height: calc(var(--rkey) * 3.2);
+}
+#rKeys button {
+  position: absolute;
+  border-radius: 50%;
+  width: var(--rkey);
+  height: var(--rkey);
+  border: 1.5px solid currentColor;
+  font-size: clamp(13px, calc(14px * var(--size)), 16px);
+  color: #f7d28c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  background: linear-gradient(145deg, #203c50ed, #10182bef);
+  font-weight: 600;
+  box-shadow:
+    0 3px 5px #06112380,
+    inset 0 0 0 3px #0c1729ad;
+  gap: 2px;
+}
+#rKeys button:active,
+#rKeys .lit {
+  background: #466365;
+  color: #fff8ce;
+}
+#rKeys button.tired {
+  opacity: 0.59;
+}
+#rKeys button svg {
+  width: 42%;
+  height: 42%;
+}
+#rKeys #r-action {
+  width: 42%;
+  height: 41.5%;
+  right: 0;
+  bottom: 1%;
+  font-size: calc(16px * var(--size));
+  color: #241c24;
+  background: linear-gradient(#ffea9e, #dda45c);
+  border: 2px solid #ffda7c;
+  box-shadow:
+    0 3px 0 #372937,
+    0 0 0 2px #302433,
+    inset 0 0 0 2px #9a5d37;
+}
+#rKeys #r-action:active {
+  background: #ffefac;
+}
+#r-roll {
+  right: 46%;
+  bottom: 0;
+}
+#rKeys #r-river {
+  right: 2%;
+  bottom: 47%;
+  color: #99fff2;
+}
+#rKeys #r-stone {
+  right: 39%;
+  bottom: 40%;
+  color: #ffcc75;
+}
+#rKeys #r-order {
+  right: 69%;
+  bottom: 67%;
+  color: #a4f4ac;
+}
+.left #rPad {
+  left: auto;
+  right: calc(25px + var(--r));
+}
+.left #rKeys {
+  right: auto;
+  left: calc(16px + var(--l));
+  transform: scaleX(-1);
+}
+.left #rKeys button {
+  transform: scaleX(-1);
+}
+.left #rKeys button:active {
+  transform: scaleX(-1);
+}
+.sceneText {
+  display: flow-root;
+}
+#face {
+  float: left;
+  width: 69px;
+  image-rendering: pixelated;
+  margin: 0 14px 6px 0;
+  filter: drop-shadow(0 4px 3px #0a152e);
+}
+.sceneText p {
+  font-size: 19px;
+  line-height: 1.33;
+  color: #ffefcf;
+}
+.trailMap {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.trailMap canvas {
+  width: 48%;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.trailMap div {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+}
+.trailMap .btn {
+  min-height: 44px;
+  font-size: 16px;
+}
+#home .mode[data-mode='road']:before {
+  background: linear-gradient(116deg, #745431, #583633 75%, #3f2a31);
+}
+@media (max-height: 510px) {
+  #rPad,
+  #rKeys {
+    bottom: calc(var(--bot) + 8px);
+  }
+  #rPad {
+    width: 80px;
+  }
+  #rKeys {
+    --rkey: max(46px, calc(48px * var(--size)));
+  }
+  #rTop {
+    top: calc(var(--top) + 4px);
+  }
+  #rTip,
+  .play:has(.trail) #notice {
+    top: calc(var(--top) + 8px);
+    max-width: 39%;
+    margin-left: 3%;
+    font-size: 14px;
+  }
+  #quest {
+    min-height: 46px;
+    padding: 4px 8px;
+  }
+  #rMap {
+    width: 46px;
+    height: 46px;
+  }
+  .conversation .buttons {
+    grid-template-columns: 1fr 1fr;
+  }
+  .conversation .buttons .btn:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .conversation .btn {
+    font-size: 16px;
+  }
+  .sceneText p {
+    font-size: 16px;
+  }
+}
+@media (max-width: 355px) {
+  #rKeys {
+    --rkey: 46px;
+  }
+  #rPad {
+    width: 78px;
+    left: calc(14px + var(--l));
+  }
+  .left #rPad {
+    right: calc(14px + var(--r));
+  }
+  #rKeys #r-action {
+    font-size: 14px;
+  }
+}
+
+.titleSub {
+  padding: 3px 13px 3px 16px;
+  background: #101a28d6;
+  border-radius: 2px;
+}
+@media (max-height: 505px) and (orientation: landscape) {
+  #home .menu {
+    gap: 4px;
+  }
+  #home .links button {
+    min-height: 44px;
+  }
+}

@@ -1,3 +1,50 @@
+# The Mill Road review · v0.3.0 · December 29, 2026
+
+## First minute with sound
+
+The touch script walked both trails at 390 × 844. The browser
+stepped the game clock and recorded two frames per second with Web
+Audio scheduled against the recording. We reviewed the following
+moments in sequence. This checks events and layout. A physical phone
+is still needed to judge frame rate, latency and speaker volume.
+
+| Time | What happened | What to check on a phone |
+| --- | --- | --- |
+| 0–20 s | Unsnare Bucket, reach the fork and hear the hill's request. | Can you spot Dara beside Bucket and choose a trail without a prompt? |
+| 20–30 s | Ring the dinner bell, return to Old Shoulder and borrow Stone. | Does helping a spirit make you curious about the other path? |
+| 30–40 s | Find the keeper, pin it and strike with the crook. | Can you read the windup while aiming? |
+| 40–50 s | Unchain Linn. Both powers appear on the way back. | Is it clear that you can go back to explore? |
+| 50–60 s | Choose between crossing methods and approach Hesper. | Does the map help you remember what you passed? |
+
+The opening now separates Bucket and Dara. Health stays with the
+current goal. There is no countdown. The Reader's echo has a ring
+and the officer stands farther away from the player.
+
+The loudest 50 ms of footsteps measured −29.3 dBFS, a hit −29.1,
+the bell −22 and Wind −17.9. The quiet selection cue measured −36.
+Individual cues peaked below 0 dBFS.
+
+## Repeatable checks
+
+- The idle opening stays safe. Waiting alone at the mill cannot
+  finish the rescue. A bot won with the mill crew, river crew and
+  both crews in 33.4, 30.75 and 46.8 seconds of simulated movement
+  and combat. It skips reading and knows the routes. Human pacing
+  and the appeal of replaying the story are still open questions.
+- Touch tests covered the secret, orders, the last strike, defeat,
+  returning with both powers and the pledge, offline continuation,
+  victory and the field guide. Two fingers could steer and roll at
+  the same time. Changing difficulty preserved progress.
+- Checked portrait 390 × 844 and 375 × 667 and landscape 667 × 331
+  and 844 × 390. Also checked mirrored controls and enlarged text.
+- Tested an update from v0.2.0 with a save in progress. A partial
+  update failed safely. After accepting the complete update, the
+  save and offline launch worked. Previous trials still passed.
+- In disposable copies, removing protection on the final page
+  failed the idle test and omitting a map failed the cache test.
+- Still to test on hardware are GitMobile import, Safari and the
+  installed Home Screen app. No live site was changed.
+
 # The Split Ford review · v0.2.0 · December 29, 2026
 
 ## What to watch for during the phone test

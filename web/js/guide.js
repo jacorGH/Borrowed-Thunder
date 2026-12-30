@@ -19,7 +19,7 @@ export function journal(book, locked) {
     ? 'Finish this battle to change powers.'
     : book.met.length
       ? 'Choose two powers. A third choice replaces the first.'
-      : 'Explore The Split Ford. Walk into each circle to meet a Neighbor.'
+      : 'Meet spirits on the Mill Road or at the ford. Set up your pair for The Split Ford here.'
   const entries = IDS.map((id) => {
     const f = FRIENDS[id],
       known = book.met.includes(id)
@@ -36,7 +36,7 @@ export function journal(book, locked) {
       '</p>' +
       entries +
       (book.met.length
-        ? '<p>Each power starts with three uses. After ' +
+        ? '<p>At the ford, each power starts with three uses. After ' +
           R.returnTime +
           ' seconds, step back into its circle for a full refill.</p>'
         : ''),

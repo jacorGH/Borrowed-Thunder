@@ -1,10 +1,10 @@
 {
   "name": "borrowed-thunder",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
-    "test": "node tests/rules.mjs && node tests/crossing.mjs && node tests/cache.mjs",
+    "test": "node tests/rules.mjs && node tests/crossing.mjs && node tests/road.mjs && node tests/cache.mjs",
     "cache": "node tests/cache.mjs --write"
   }
 }
